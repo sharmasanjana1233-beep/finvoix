@@ -4,6 +4,9 @@ dist/
 .astro/
 .wrangler/
 
+# Local Claude Code settings
+.claude/
+
 # Packaged archives
 *.zip
 
