@@ -1,0 +1,133 @@
+---
+// eBay final value fee: what it is and how to calculate it. Targets the "ebay final value fee" /
+// "calculate ebay final value fee" group (docs/article-keyword-map.md). The calculator page keeps the
+// "calculator" searches and /guides/ebay-fees/ keeps "ebay fees".
+// Rates: src/fees/ebay.ts. Rules re-read on eBay's pages 2026-12-15 (docs/fee-sources.md).
+import GuideLayout from '../../layouts/GuideLayout.astro';
+import FeeTable from '../../components/FeeTable.astro';
+import { calcEbay } from '../../calc/ebay';
+import { usd } from '../../calc/core';
+import { sourceUrl } from '../../fees/ebay';
+import { TITLE_YEAR } from '../../site.config';
+
+const standardsUrl = 'https://www.ebay.com/help/policies/selling-policies/seller-standards-policy?id=4347';
+const creditsUrl = 'https://www.ebay.com/help/selling/fees-credits-invoices/fee-credits?id=4128';
+const chargedUrl = 'https://www.ebay.com/help/selling/fees-credits-invoices/fees-selling-costs-charged?id=5297';
+
+const fvf = (r: ReturnType<typeof calcEbay>) => r.lines.find((l) => l.label === 'Final value fee')!.amount;
+const per = (r: ReturnType<typeof calcEbay>) => r.lines.find((l) => l.label === 'Per-order fee')?.amount ?? 0;
+
+const r100 = calcEbay({ price: 100 });
+const ex = calcEbay({ price: 60, shipping: 9, taxRate: 0.08 });
+const tenK = calcEbay({ price: 10000 });
+const one = calcEbay({ price: 1 });
+
+const jump = (label: string, category: string, price: number) => {
+  const r = calcEbay({ price, category });
+  return [label, usd(price), usd(fvf(r)), usd(per(r)), usd(r.totalFees)];
+};
+const jumpRows = [
+  jump('Women’s bags', 'bags', 2000),
+  jump('Women’s bags', 'bags', 2100),
+  jump('Athletic shoes', 'sneakers', 149),
+  jump('Athletic shoes', 'sneakers', 150),
+  jump('Jewelry', 'jewelry', 5000),
+  jump('Jewelry', 'jewelry', 5100),
+];
+
+const together = calcEbay({ price: 60 });
+const separate = calcEbay({ price: 20 }).totalFees * 3;
+
+// Top Rated Plus: 10% off the percentage part only, never the per-order fee.
+const trpRows = [25, 50, 100, 500].map((p) => {
+  const r = calcEbay({ price: p });
+  const saving = Math.round(fvf(r) * 10) / 100;
+  return [usd(p), usd(r.totalFees), usd(saving), usd(r.totalFees - saving)];
+});
+
+const faqs = [
+  { q: `What is eBay’s final value fee in ${TITLE_YEAR}?`, a: `In the US it’s 13.6% of the total sale in most categories, on the first $7,500 per item, then 2.35% on anything above. eBay also adds a per-order fee of $0.40, or $0.30 on orders of $10 or less. A $100 sale with free shipping and no tax costs ${usd(r100.totalFees)}.` },
+  { q: 'Do you pay a final value fee on eBay if the item doesn’t sell?', a: 'Normally, no. eBay charges the final value fee when your item sells. The exception is taking a sale outside eBay: if you share contact details or offer to sell outside eBay, its fee page says you can be charged a final value fee even if the item doesn’t sell.' },
+  { q: 'Can you avoid the eBay final value fee?', a: 'Not on a normal sale. You can lower it: list in the correct category, open a Store if you sell enough in a category where Stores pay less, or qualify for the 10% Top Rated Plus discount. Moving a sale off eBay doesn’t avoid it: eBay can still charge the fee.' },
+  { q: 'Why does eBay have a final value fee?', a: 'It’s how eBay charges for a completed sale. Most sellers list up to 250 items a month with no insertion fee, so the main cost comes only when something sells.' },
+  { q: 'Is the final value fee charged on shipping and sales tax?', a: 'Yes. eBay’s fee base is the total amount of the sale: the item price, handling, the shipping the buyer pays and sales tax.' },
+  { q: 'Why is the final value fee so high on a $1 item?', a: `Because of the fixed per-order fee. On a $1 item with free shipping, the percentage part is ${usd(fvf(one))} but the per-order fee is $0.30, so the total is ${usd(one.totalFees)}.` },
+];
+---
+<GuideLayout
+  path="/guides/ebay-final-value-fee/"
+  title={`eBay Final Value Fee ${TITLE_YEAR}: How to Calculate It (US)`}
+  description="The US eBay final value fee is 13.6% of the total sale in most categories, plus $0.30 or $0.40 per order. See the formula, worked examples and discounts."
+  h1="eBay final value fee: what it is and how to calculate it"
+  crumb="eBay final value fee"
+  published="2026-12-15"
+  updated="2026-12-15"
+  sources={[
+    { label: 'eBay: Selling fees', url: sourceUrl },
+    { label: 'eBay: Seller standards policy (Top Rated Plus discount)', url: standardsUrl },
+    { label: 'eBay: Fee credits', url: creditsUrl },
+    { label: 'eBay: When fees and selling costs are charged', url: chargedUrl },
+  ]}
+  related={['ebay-fee-calculator', 'guides/ebay-fees', 'guides/ebay-fees-by-price', 'guides/platform-fee-comparison', 'max-buy-price-calculator']}
+  faqs={faqs}
+>
+  <p class="lead">The <strong>eBay final value fee</strong> is the percentage eBay takes when your item sells. For US sellers it’s <strong>13.6% of the total sale</strong> in most categories, plus a <strong>$0.40 per-order fee</strong> ($0.30 if the order is $10 or less). On a $100 sale with free shipping and no sales tax, that’s <strong>{usd(r100.totalFees)}</strong>.</p>
+  <p>To skip the math, use the <a href="/ebay-fee-calculator/">eBay final value fee calculator</a>. It covers every category below, sales tax and Store rates.</p>
+
+  <div class="box">
+    <p><strong>The formula</strong></p>
+    <p>Final value fee = (item price + shipping the buyer pays + handling + sales tax) × category rate + per-order fee</p>
+  </div>
+
+  <h2>How to calculate the eBay final value fee</h2>
+  <p>Say you sell a $60 jacket, the buyer pays $9 for shipping, and their sales tax is 8%.</p>
+  <ol>
+    <li><strong>Add up the total sale.</strong> $60 + $9 = $69, plus 8% tax = <strong>{usd(ex.buyerTotal)}</strong>.</li>
+    <li><strong>Multiply by your category rate.</strong> {usd(ex.buyerTotal)} × 13.6% = <strong>{usd(fvf(ex))}</strong>.</li>
+    <li><strong>Add the per-order fee.</strong> The order is over $10, so add $0.40.</li>
+  </ol>
+  <p>eBay takes <strong>{usd(ex.totalFees)}</strong>, and you receive <strong>{usd(ex.payout)}</strong> before your label and item cost. You can’t see the buyer’s sales tax before the sale, so treat any estimate as a small range.</p>
+  <p>eBay takes the fee from the buyer’s payment at the time of the sale, so your payout arrives with it already removed.</p>
+
+  <h2>The rate works in two different ways</h2>
+  <p>Most people multiply the price by one percentage. That’s right for many sales, but not for expensive items. eBay uses two kinds of rates.</p>
+
+  <h3>1. A lower rate on the part above a limit</h3>
+  <p>In most categories you pay 13.6% on the first $7,500 of an item, then 2.35% on the rest. A $10,000 sale with no tax costs 13.6% × $7,500 + 2.35% × $2,500 + $0.40 = <strong>{usd(tenK.totalFees)}</strong>. Charging 13.6% on the whole amount would give $1,360.40, which is far too high.</p>
+
+  <h3>2. One rate on the whole sale</h3>
+  <p>Women’s bags, jewelry and athletic shoes switch to a lower rate on the <em>entire</em> sale once it passes a limit. A slightly higher price can mean a much smaller fee:</p>
+  <FeeTable caption="Final value fee just below and above the limit (no Store, free shipping, no sales tax)" headers={['Category', 'Sale total', 'Percentage part', 'Per-order fee', 'Total fee']} rows={jumpRows} />
+  <p>A pair of sneakers sold at $150 costs less in fees than a pair at $149, because the rate drops from 13.6% to 8% and the per-order fee goes away. The limit counts the total sale, so shipping and sales tax can push an order over it.</p>
+  <p>For every rate, see <a href="/guides/ebay-fees/">eBay final value fees by category</a>.</p>
+
+  <h2>Which shipping price does eBay use?</h2>
+  <p>If you offer one shipping service, eBay uses what the buyer pays for it. If you offer several, the rule changes:</p>
+  <ul>
+    <li><strong>A 1-day or international option plus a cheaper or free domestic one:</strong> the fee is based on your <strong>cheapest domestic option</strong>, even if the buyer pays for the faster service.</li>
+    <li><strong>Only 1-day or international shipping:</strong> the fee is based on the service the buyer chooses.</li>
+  </ul>
+
+  <h2>Several items in one order</h2>
+  <p>The percentage is worked out for each item, but the per-order fee is charged once. eBay counts items as one order when the same buyer checks out with the same shipping method.</p>
+  <p>Three $20 items in one order cost <strong>{usd(together.totalFees)}</strong> in fees. Sold as three separate orders, they cost <strong>{usd(separate)}</strong>. Combining orders saves $0.80 here.</p>
+
+  <h2>Top Rated Plus: 10% off the final value fee</h2>
+  <p>Top Rated Sellers can earn a <strong>10% discount on the final value fee</strong> for listings that qualify as Top Rated Plus. eBay’s policy asks for same-day or 1-business-day handling and free returns of 30 days or more. Return rules differ in some categories, including jewelry, watches and trading cards. You must also be a US resident.</p>
+  <p>The discount applies to the percentage part only, not the per-order fee:</p>
+  <FeeTable caption="Final value fee with the Top Rated Plus discount (most categories, free shipping, no sales tax)" headers={['Sale price', 'Normal fee', 'Discount', 'Fee after discount']} rows={trpRows} />
+  <p>Free returns have a cost too. Compare the saving with what you usually spend on return labels before you switch.</p>
+
+  <h2>What can raise the fee</h2>
+  <ul>
+    <li><strong>Below Standard seller level:</strong> eBay adds 6% on final value fees for the next calendar month, or 7% after four months or more in a row.</li>
+    <li><strong>A “Very High” rate of “item not as described” returns:</strong> an extra 5% in those categories, or 6% after four months or more. If both apply, only the Below Standard charge is used.</li>
+  </ul>
+  <p>Promoted Listings and international fees are separate charges. See <a href="/guides/ebay-fees/">the full list of eBay fees</a>.</p>
+
+  <h2>Do you get the final value fee back?</h2>
+  <p>If you give a full refund through eBay, eBay credits the percentage part. The per-order fee comes back when the buyer simply changed their mind, but not when the item wasn’t as described. Our <a href="/guides/ebay-fees/">eBay fees guide</a> shows what you lose in each case.</p>
+
+  <h2>How we checked this</h2>
+  <p>We read eBay’s US selling fees, seller standards, fee credit and fee timing pages on December 15, 2026. The dollar amounts come from the same tested code as our <a href="/ebay-fee-calculator/">eBay fee calculator</a>, which matches eBay’s own published examples. Read <a href="/how-we-check-fees/">how we check fees</a>.</p>
+</GuideLayout>

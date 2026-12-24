@@ -1,0 +1,95 @@
+---
+import CalculatorLayout from '../layouts/CalculatorLayout.astro';
+import CalculatorShell from '../components/CalculatorShell.astro';
+import FeeTable from '../components/FeeTable.astro';
+import { calcTcgplayer } from '../calc/tcgplayer';
+import { usd } from '../calc/core';
+import { calcEbay } from '../calc/ebay';
+import { checkedOn, sourceUrl, examplesSourceUrl, capSourceUrl } from '../fees/tcgplayer';
+import { initialHtml } from '../lib/page';
+import { TITLE_YEAR } from '../site.config';
+
+const path = '/tcgplayer-fee-calculator/';
+const init = initialHtml((t) => calcTcgplayer({ price: 20, shipping: 1.31, itemCost: 8, labelCost: 1, taxRate: t }), true);
+const official = calcTcgplayer({ price: 65.31, shipping: 0.99, taxRate: 0.07 });
+const prices = [1, 5, 10, 25, 50, 100, 500, 1000];
+const rows = prices.map((p) => { const r = calcTcgplayer({ price: p }); return [usd(p), usd(r.totalFees), usd(r.payout)]; });
+const faqs = [
+  { q: 'What are TCGplayer seller fees?', a: 'For Level 1–4 marketplace sellers: a 10.75% marketplace commission on the item price (capped at $75 per item) and on shipping (no cap), plus a transaction fee of 2.5% of the order total (items + shipping + tax) + $0.30. International orders have a 3.5% + $0.30 transaction fee.' },
+  { q: 'Is the $75 cap per order or per card?', a: 'Per item. TCGplayer’s cap FAQ says the cap is calculated per item sold, not per order. Two $1,000 cards are capped at $75 each, $150 in total.' },
+  { q: 'Does TCGplayer charge commission on shipping?', a: 'Yes. TCGplayer’s fee examples show commission charged on the shipping you collect as well, with no cap on the shipping part.' },
+  { q: 'Why is my fee a cent different from my own math?', a: 'TCGplayer says it uses bankers rounding: an exact half-cent rounds to the nearest even cent. This calculator does the same.' },
+  { q: 'What percent does TCGplayer take?', a: `For Level 1–4 sellers, 10.75% commission plus a 2.5% + $0.30 transaction fee, about 13.25% plus 30¢ in total. On a $10 card that’s ${usd(calcTcgplayer({ price: 10 }).totalFees)} (${((calcTcgplayer({ price: 10 }).totalFees / 10) * 100).toFixed(1)}%), and on a $100 card ${usd(calcTcgplayer({ price: 100 }).totalFees)}.` },
+  { q: 'Are TCGplayer fees lower than eBay?', a: `On a $100 card with no shipping or tax, TCGplayer takes ${usd(calcTcgplayer({ price: 100 }).totalFees)} and eBay ${usd(calcEbay({ price: 100, category: 'cards' }).totalFees)} (trading card category, no Store). On cheap cards the fixed fees take a big share on both: a $1 card costs ${usd(calcTcgplayer({ price: 1 }).totalFees)} on TCGplayer and ${usd(calcEbay({ price: 1, category: 'cards' }).totalFees)} on eBay.` },
+  { q: 'Does this work for Pro and Direct sellers?', a: 'Not yet. Pro sellers have a 9.25% commission plus a 2.5% Pro fee, and TCGplayer’s pages disagree on whether the $75 cap applies to each fee or to both together. Direct has its own per-card fee. We’ll add them when the rules are clear.' },
+];
+---
+<CalculatorLayout
+  path={path}
+  title={`TCGplayer Fee Calculator ${TITLE_YEAR} – Seller Fees`}
+  description="Work out TCGplayer marketplace commission, transaction fees and your profit for US Level 1–4 sellers. Checked against TCGplayer's official help pages."
+  h1="TCGplayer Fee Calculator"
+  crumb="TCGplayer fee calculator"
+  platform="TCGplayer"
+  chart="tcgplayer"
+  rate="In the US, TCGplayer charges <strong>10.75%</strong> commission (max $75 per item) plus <strong>2.5% + $0.30</strong> per order."
+  checkedOn={checkedOn}
+  sources={[{ label: 'TCGplayer Help: TCGplayer Fees', url: sourceUrl }, { label: 'TCGplayer Help: Fee calculation examples', url: examplesSourceUrl }, { label: 'TCGplayer Help: Marketplace fee cap FAQ', url: capSourceUrl }]}
+  notes={['Level 1–4 sellers only. Pro (9.25% + 2.5% Pro fee) is not modelled because TCGplayer’s pages conflict on how the $75 cap applies to it. Direct is not modelled.', 'Not modelled: refunds, Sync provider fees, non-US sellers.']}
+  faqs={faqs}
+  related={['whatnot-fee-calculator', 'ebay-fee-calculator', 'max-buy-price-calculator', 'mercari-fee-calculator', 'guides/platform-fee-comparison']}
+  changelog={[{ date: '2026-12-07', text: 'Re-checked against TCGplayer’s Fees and Fee Calculation Examples pages: 10.75% commission ($75 cap per item), 2.5% + $0.30 transaction fee and the $9.20 worked example unchanged.' }, { date: '2026-12-01', text: 'Calculator launched for Level 1–4 sellers. Matches TCGplayer’s own worked example ($9.20).' }]}
+>
+  <p class="lead" slot="about">In the US, TCGplayer charges Level 1–4 sellers a <strong>10.75%</strong> marketplace commission (capped at $75 per item) plus a <strong>2.5% + $0.30</strong> transaction fee on the order total including shipping and tax. Enter a sale to see each fee and your profit.</p>
+
+  <CalculatorShell
+    id="tcg-calc"
+    presets={[
+      { label: '$1 bulk card', values: { price: 1, quantity: 1, shipping: 1.31, itemCost: 0.1, labelCost: 0.9, international: false } },
+      { label: '$25 single', values: { price: 25, quantity: 1, shipping: 1.31, itemCost: 12, labelCost: 0.9, international: false } },
+      { label: '$1,000 graded card', values: { price: 1000, quantity: 1, shipping: 0, itemCost: 700, labelCost: 12, international: false } },
+    ]}
+    title="Calculate your TCGplayer fees"
+    taxRange
+    initialHtml={init}
+    fields={[
+      { name: 'price', label: 'Price per item', kind: 'money', value: 20, forwardOnly: true },
+      { name: 'quantity', label: 'Quantity (same product)', kind: 'number', value: 1 },
+      { name: 'shipping', label: 'Shipping charged to buyer', kind: 'money', value: 1.31 },
+      { name: 'itemCost', label: 'Your total item cost', kind: 'money', value: 8 },
+      { name: 'labelCost', label: 'Postage / supplies cost', kind: 'money', value: 1 },
+      { name: 'international', label: 'International order', kind: 'check', value: false },
+    ]}
+  />
+
+  <Fragment slot="examples">
+    <h3>TCGplayer’s own example: $65.31 card, $0.99 shipping, 7% tax</h3>
+    <p>Commission 10.75% × $65.31 = $7.02, commission on shipping 10.75% × $0.99 = $0.11, transaction fee 2.5% × $70.94 + $0.30 = $2.07. Total <strong>{usd(official.totalFees)}</strong>, the same as TCGplayer’s published figure.</p>
+    <h3>$1,000 card</h3>
+    <p>10.75% would be $107.50, but the commission is capped at $75. Transaction fee 2.5% × $1,000 + $0.30 = $25.30. Total <strong>$100.30</strong>.</p>
+    <h3>$1 card</h3>
+    <p>Commission $0.11, transaction fee $0.025 + $0.30 = $0.325, which bankers rounding makes $0.32. Total <strong>$0.43</strong>.</p>
+  </Fragment>
+
+  <Fragment slot="table">
+    <FeeTable caption="Level 1–4 seller fees, one item, no shipping or tax" headers={['Item price', 'Total fees', 'You receive']} rows={rows} />
+  </Fragment>
+
+  <Fragment slot="differs">
+    <ul>
+      <li><strong>Seller program:</strong> Pro and Direct sellers have different rates.</li>
+      <li><strong>Sales tax</strong> is included in the transaction fee base.</li>
+      <li><strong>Shipping</strong> you charge is subject to commission too.</li>
+      <li><strong>Refunds and cancellations</strong> aren’t modelled.</li>
+    </ul>
+  </Fragment>
+</CalculatorLayout>
+
+<script>
+  import { mountCalculator } from '../client/calc-ui';
+  import { calcTcgplayer } from '../calc/tcgplayer';
+  mountCalculator('tcg-calc', {
+    compute: (v) => calcTcgplayer({ price: Number(v.price), quantity: Number(v.quantity) || 1, shipping: Number(v.shipping), taxRate: Number(v.taxRate), international: Boolean(v.international), itemCost: Number(v.itemCost), labelCost: Number(v.labelCost) }),
+    priceLabel: 'Price per item',
+  });
+</script>

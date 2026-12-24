@@ -1,0 +1,124 @@
+---
+import CalculatorLayout from '../layouts/CalculatorLayout.astro';
+import CalculatorShell from '../components/CalculatorShell.astro';
+import FeeTable from '../components/FeeTable.astro';
+import { maxBuyPrice, PLATFORMS, type Platform } from '../calc/maxbuy';
+import { usd } from '../calc/core';
+import { TITLE_YEAR } from '../site.config';
+import { checkedOn } from '../fees/ebay';
+
+const path = '/max-buy-price-calculator/';
+const plats = Object.keys(PLATFORMS) as Platform[];
+const init = (() => {
+  const r = maxBuyPrice({ platform: 'ebay', price: 50, labelCost: 6, targetProfit: 15 });
+  return `<p class="solved">Max buy price: <strong class="money">${usd(r.maxBuy)}</strong></p><p class="muted">eBay, $50 sale, $6 label, $15 profit target, no sales tax. Turn on JavaScript to change the inputs.</p>`;
+})();
+const prices = [20, 50, 100, 200];
+const rows = prices.map((p) => [usd(p), ...plats.map((pl) => usd(maxBuyPrice({ platform: pl, price: p, labelCost: pl === 'poshmark' ? 0 : 6, targetProfit: 10 }).maxBuy))]);
+const ex1 = maxBuyPrice({ platform: 'ebay', price: 100, labelCost: 5, targetProfit: 20 });
+const ex2 = maxBuyPrice({ platform: 'ebay', price: 100, labelCost: 5, targetRoi: 0.5 });
+const ex3 = maxBuyPrice({ platform: 'poshmark', price: 40, targetProfit: 10 });
+const faqs = [
+  { q: 'How do I work out the most I should pay for an item?', a: 'Start with the price you expect to sell at. Take away the platform’s fees, your shipping label and other costs, and the profit you want. What’s left is the most you can pay. This calculator does that with each platform’s current fees.' },
+  { q: 'Profit target or ROI target, which should I use?', a: 'A dollar profit target makes sure each flip is worth your time. An ROI target (profit ÷ item cost) makes sure your money works hard. If you enter both, the calculator uses whichever gives the lower buy price.' },
+  { q: 'Why is the max buy price a range?', a: 'On eBay, Etsy, Whatnot and TCGplayer, fees are also charged on the buyer’s sales tax. A buyer in a high-tax state costs you more in fees. Use the lower number to be safe.' },
+  { q: 'Which categories and seller levels does it assume?', a: 'eBay: most categories, no Store. Etsy: no Offsite Ads. Whatnot: “Other” category at the Standard tier. TCGplayer: Level 1–4 sellers. For other settings, use that platform’s calculator in reverse mode.' },
+  { q: 'Does it include sourcing costs like gas or fees at the sale?', a: 'Add them as “Other costs per item”.' },
+];
+---
+<CalculatorLayout
+  path={path}
+  title={`Max Buy Price Calculator ${TITLE_YEAR} – For Resellers`}
+  description="For US resellers: find the most you can pay for an item and still hit your profit or ROI after eBay, Poshmark, Mercari, Etsy, Whatnot or TCGplayer fees."
+  h1="Max Buy Price Calculator"
+  crumb="Max buy price calculator"
+  platform="each platform"
+  rate="Find the <strong>most you can pay</strong> for an item and still hit your profit after platform fees."
+  trustSourceLabel="each platform’s official fee page"
+  checkedOn={checkedOn}
+  sources={[
+    { label: 'Fee sources for each platform (eBay, Etsy, Whatnot, Poshmark, Mercari, TCGplayer)', url: '/how-we-check-fees/' },
+  ]}
+  notes={['Uses each platform’s default category and seller level (see FAQ). Each platform’s own calculator page lists its sources and limits.']}
+  faqs={faqs}
+  related={['ebay-fee-calculator', 'poshmark-fee-calculator', 'mercari-fee-calculator', 'whatnot-fee-calculator', 'tcgplayer-fee-calculator']}
+  changelog={[{ date: '2026-12-07', text: 'All six platforms it uses (eBay, Etsy, Whatnot, Poshmark, Mercari, TCGplayer) re-checked against their official fee pages on 6–7 Dec 2026: no rate changes.' }, { date: '2026-12-01', text: 'Calculator launched, using the platform fee data checked on this date.' }]}
+>
+  <p class="lead" slot="about">Built for US resellers. Enter what you expect to sell an item for and the profit or ROI you want. The calculator takes off the platform’s current fees, your label and other costs, and shows the <strong>most you should pay</strong> for the item.</p>
+
+  <CalculatorShell
+    id="maxbuy-calc"
+    presets={[
+      { label: '$25 card on eBay', values: { platform: 'ebay', price: 25, shipping: 1.5, labelCost: 1.2, otherCosts: 0, targetProfit: 8, targetRoi: 0 } },
+      { label: '$40 jeans on Poshmark', values: { platform: 'poshmark', price: 40, shipping: 0, labelCost: 0, otherCosts: 0, targetProfit: 15, targetRoi: 0 } },
+      { label: '$100 sneakers on Mercari', values: { platform: 'mercari', price: 100, shipping: 0, labelCost: 14, otherCosts: 0, targetProfit: 25, targetRoi: 30 } },
+    ]}
+    title="Find your max buy price"
+    reverse={false}
+    taxRange
+    initialHtml={init}
+    fields={[
+      { name: 'platform', label: 'Where will you sell it?', kind: 'select', value: 'ebay', options: plats.map((p) => ({ value: p, label: PLATFORMS[p] })) },
+      { name: 'price', label: 'Expected sale price', kind: 'money', value: 50 },
+      { name: 'shipping', label: 'Shipping charged to buyer', kind: 'money', value: 0, help: 'Ignored for Poshmark (the buyer pays Poshmark).' },
+      { name: 'labelCost', label: 'Shipping label cost', kind: 'money', value: 6 },
+      { name: 'otherCosts', label: 'Other costs per item', kind: 'money', value: 0, help: 'Supplies, sourcing fees, gas.' },
+      { name: 'targetProfit', label: 'Profit you want ($)', kind: 'money', value: 15 },
+      { name: 'targetRoi', label: 'ROI you want (%)', kind: 'percent', value: 0, help: '0 = no ROI target.' },
+    ]}
+  />
+
+  <Fragment slot="examples">
+    <h3>eBay: $100 sale, $5 label, $20 profit</h3>
+    <p>eBay fees on $100 (no tax) are $14.00, so you receive $86.00. $86.00 − $5 label − $20 profit = <strong>{usd(ex1.maxBuy)}</strong> max buy.</p>
+    <h3>eBay: same sale, 50% ROI target</h3>
+    <p>($86.00 − $5) ÷ 1.5 = <strong>{usd(ex2.maxBuy)}</strong>. Buying at $54 leaves $27 profit, which is 50% of $54.</p>
+    <h3>Poshmark: $40 sale, $10 profit</h3>
+    <p>Poshmark keeps 20% ($8), leaving $32. Max buy: <strong>{usd(ex3.maxBuy)}</strong>.</p>
+  </Fragment>
+
+  <Fragment slot="table">
+    <FeeTable caption="Max buy price for a $10 profit ($6 label; Poshmark label paid by buyer; no sales tax)" headers={['Sale price', ...plats.map((p) => PLATFORMS[p].split(' (')[0])]} rows={rows} />
+  </Fragment>
+
+  <Fragment slot="differs">
+    <ul>
+      <li><strong>Sale price:</strong> your estimate may not be what the item actually sells for. Check sold listings, not asking prices.</li>
+      <li><strong>Category and seller level</strong> change fees. Use the platform’s own calculator for exact settings.</li>
+      <li><strong>Returns, promotions and unsold stock</strong> cut into profit across all your items.</li>
+      <li><strong>Sales tax</strong> on some platforms adds to fees. That’s why we show a range.</li>
+    </ul>
+  </Fragment>
+</CalculatorLayout>
+
+<script>
+  import { maxBuyPrice, platformSale, type Platform } from '../calc/maxbuy';
+  import { renderResult } from '../client/render';
+  import { usd } from '../calc/core';
+  const root = document.getElementById('maxbuy-calc')!;
+  const form = root.querySelector('form')!;
+  const out = root.querySelector('.result') as HTMLElement;
+  const num = (n: string) => Math.max(0, parseFloat((form.elements.namedItem(n) as HTMLInputElement).value) || 0);
+  const run = () => {
+    const platform = (form.elements.namedItem('platform') as RadioNodeList).value as Platform;
+    const lo = num('taxMin') / 100;
+    const hi = Math.max(lo, num('taxMax') / 100);
+    const roi = num('targetRoi');
+    const base = { platform, price: num('price'), shipping: num('shipping'), labelCost: num('labelCost'), otherCosts: num('otherCosts'), targetProfit: num('targetProfit'), targetRoi: roi > 0 ? roi / 100 : undefined };
+    const a = maxBuyPrice({ ...base, taxRate: lo });
+    const b = maxBuyPrice({ ...base, taxRate: hi });
+    if (!a.reachable && !b.reachable) {
+      out.innerHTML = '<p class="loss" role="status">Not reachable. After fees and costs, this sale can’t make that profit at any buy price.</p>';
+      return;
+    }
+    const sale = (t: number, m: number) => platformSale(platform, base.price, base.shipping, t, { itemCost: m, labelCost: base.labelCost + base.otherCosts });
+    const range = a.maxBuy === b.maxBuy ? usd(a.maxBuy) : `${usd(b.maxBuy)} – ${usd(a.maxBuy)}`;
+    out.innerHTML = `<p class="solved">Max buy price: <strong class="money">${range}</strong></p>` +
+      (a.maxBuy !== b.maxBuy ? '<p class="muted">The lower number assumes the highest sales tax, so it is the safe one.</p>' : '') +
+      renderResult(sale(lo, a.maxBuy), sale(hi, b.maxBuy), { rangeNote: `Sale at your max buy price; buyer sales tax ${lo * 100}%–${hi * 100}%` });
+  };
+  form.addEventListener('input', run);
+  form.addEventListener('change', run);
+  form.addEventListener('submit', (e) => { e.preventDefault(); run(); });
+  run();
+</script>

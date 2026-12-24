@@ -1,0 +1,93 @@
+---
+import CalculatorLayout from '../layouts/CalculatorLayout.astro';
+import CalculatorShell from '../components/CalculatorShell.astro';
+import FeeTable from '../components/FeeTable.astro';
+import { calcMercari } from '../calc/mercari';
+import { calcEbay } from '../calc/ebay';
+import { calcPoshmark } from '../calc/poshmark';
+import { usd } from '../calc/core';
+import { checkedOn, sourceUrl, faqSourceUrl } from '../fees/mercari';
+import { initialHtml } from '../lib/page';
+import { TITLE_YEAR } from '../site.config';
+
+const path = '/mercari-fee-calculator/';
+const init = initialHtml(() => calcMercari({ price: 30, buyerShipping: 0, itemCost: 10, labelCost: 6 }), false);
+const prices = [5, 10, 25, 50, 100, 250, 500];
+const rows = prices.map((p) => [usd(p), usd(calcMercari({ price: p }).totalFees), usd(calcMercari({ price: p }).payout), usd(calcMercari({ price: p, instantPay: true }).payout)]);
+const faqs = [
+  { q: 'What are Mercari’s seller fees now?', a: 'For listings created or updated on or after January 6, 2025, Mercari charges a 10% selling fee on the item price plus any shipping the buyer pays. There is no separate payment processing fee for buyers or sellers.' },
+  { q: 'Does Mercari charge a fee on shipping?', a: 'Yes, when the buyer pays shipping. The 10% selling fee is charged on the item price plus buyer-paid shipping. If you offer free shipping, the fee is on the item price only, and you pay the label.' },
+  { q: 'What about older listings?', a: 'Mercari says listings created before January 6, 2025 have no seller fee until you update them, and the buyer pays a fee instead. Once you update such a listing, the 10% seller fee applies.' },
+  { q: 'Does Mercari charge to withdraw money?', a: 'Direct deposit to your bank is free (a failed deposit costs $2). Instant Pay costs a flat $3 per cash-out, with limits of up to $600 a month and once a day.' },
+  { q: 'Does Mercari charge a listing fee?', a: 'No. Mercari says listing an item is always free. Fees are only charged when an item sells or when you use a paid service such as Instant Pay.' },
+  { q: 'How much does Mercari take from a $100 sale?', a: `${usd(calcMercari({ price: 100 }).totalFees)} (10%) with free shipping, leaving ${usd(calcMercari({ price: 100 }).payout)}. If the buyer pays $8 shipping, the fee is ${usd(calcMercari({ price: 100, buyerShipping: 8 }).totalFees)} because it’s charged on shipping too.` },
+  { q: 'Are Mercari fees lower than eBay and Poshmark?', a: `On a $50 sale with free shipping and no tax, Mercari takes ${usd(calcMercari({ price: 50 }).totalFees)}, eBay ${usd(calcEbay({ price: 50 }).totalFees)} (most categories) and Poshmark ${usd(calcPoshmark({ price: 50 }).totalFees)}. Mercari’s buyers also pay a 3.6% Buyer Protection fee, which doesn’t come out of your earnings.` },
+  { q: 'Does the buyer pay any fee?', a: 'Yes. Buyers pay a Buyer Protection fee of 3.6% of the item price plus buyer-paid shipping. It doesn’t come out of your earnings.' },
+];
+---
+<CalculatorLayout
+  path={path}
+  title={`Mercari Fee Calculator ${TITLE_YEAR} – 10% Fee & Profit`}
+  description="Work out Mercari's 10% US selling fee, Instant Pay and your profit. Rates checked against Mercari's official help center."
+  h1="Mercari Fee Calculator"
+  crumb="Mercari fee calculator"
+  platform="Mercari"
+  chart="mercari"
+  rate="In the US, Mercari charges sellers <strong>10%</strong> of the item price plus buyer-paid shipping, with no processing fee."
+  checkedOn={checkedOn}
+  sources={[{ label: 'Mercari Help: Fees on Mercari', url: sourceUrl }, { label: 'Mercari Help: New fee structure FAQs', url: faqSourceUrl }]}
+  notes={['Not modelled: listings created before 6 Jan 2025 that haven’t been updated, cancelation fees, Mercari Authenticate fees, promotions, refunds.']}
+  faqs={faqs}
+  related={['poshmark-fee-calculator', 'ebay-fee-calculator', 'etsy-fee-calculator', 'guides/platform-fee-comparison', 'max-buy-price-calculator']}
+  changelog={[{ date: '2026-12-07', text: 'Re-checked against Mercari’s “Fees on Mercari” help article (updated 10/23/2026): 10% selling fee, no processing fee and $3 Instant Pay unchanged.' }, { date: '2026-12-01', text: 'Calculator launched. Rates checked against Mercari’s help center (Fees on Mercari, updated 23 Oct 2026).' }]}
+>
+  <p class="lead" slot="about">In the US, Mercari charges sellers a <strong>10%</strong> selling fee on the item price plus any shipping the buyer pays. There is no payment processing fee. Direct deposit is free, and Instant Pay costs $3. Enter your sale to see your earnings and profit.</p>
+
+  <CalculatorShell
+    id="mercari-calc"
+    presets={[
+      { label: '$15 video game', values: { price: 15, buyerShipping: 0, itemCost: 4, labelCost: 5.5, instantPay: false } },
+      { label: '$35 hoodie, buyer pays shipping', values: { price: 35, buyerShipping: 8, itemCost: 10, labelCost: 8, instantPay: false } },
+      { label: '$80 sneakers + Instant Pay', values: { price: 80, buyerShipping: 0, itemCost: 35, labelCost: 14, instantPay: true } },
+    ]}
+    title="Calculate your Mercari fees"
+    initialHtml={init}
+    fields={[
+      { name: 'price', label: 'Item sale price', kind: 'money', value: 30, forwardOnly: true },
+      { name: 'buyerShipping', label: 'Shipping paid by buyer', kind: 'money', value: 0, help: 'Enter 0 if you offer free shipping.' },
+      { name: 'itemCost', label: 'Your item cost', kind: 'money', value: 10 },
+      { name: 'labelCost', label: 'Shipping label cost', kind: 'money', value: 6, help: 'If the buyer’s shipping pays for the label, enter that label cost here.' },
+      { name: 'instantPay', label: 'Cash out with Instant Pay ($3)', kind: 'check', value: false },
+    ]}
+  />
+
+  <Fragment slot="examples">
+    <h3>$30 item, free shipping, $6 label, $10 cost</h3>
+    <p>10% × $30 = $3.00. You earn $27.00. After the $6 label and $10 cost, your profit is <strong>$11.00</strong>.</p>
+    <h3>$25 item, buyer pays $5 shipping</h3>
+    <p>10% × ($25 + $5) = $3.00. Earnings before the label are $27.00.</p>
+    <h3>$50 sale, cashed out with Instant Pay</h3>
+    <p>$5.00 selling fee + $3.00 Instant Pay = $8.00. You receive <strong>$42.00</strong>.</p>
+  </Fragment>
+
+  <Fragment slot="table">
+    <FeeTable caption="Mercari fees and earnings (free shipping)" headers={['Sale price', 'Selling fee', 'You earn', 'You earn with Instant Pay']} rows={rows} />
+  </Fragment>
+
+  <Fragment slot="differs">
+    <ul>
+      <li><strong>Older listings</strong> created before January 6, 2025 have different fees until you update them.</li>
+      <li><strong>Shipping:</strong> buyer-paid shipping adds to the fee base, and the label cost depends on the weight and service.</li>
+      <li><strong>Cancellations:</strong> sellers who cancel often can be charged 5% of the item price (max $25).</li>
+      <li><strong>Authentication</strong> and promotional programs can add or remove costs.</li>
+    </ul>
+  </Fragment>
+</CalculatorLayout>
+
+<script>
+  import { mountCalculator } from '../client/calc-ui';
+  import { calcMercari } from '../calc/mercari';
+  mountCalculator('mercari-calc', {
+    compute: (v) => calcMercari({ price: Number(v.price), buyerShipping: Number(v.buyerShipping), instantPay: Boolean(v.instantPay), itemCost: Number(v.itemCost), labelCost: Number(v.labelCost) }),
+  });
+</script>

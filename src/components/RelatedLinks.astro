@@ -1,0 +1,13 @@
+---
+import { related, href } from '../data/calculators';
+interface Props { slugs: string[] }
+const items = related(Astro.props.slugs);
+---
+{items.length > 0 && (
+  <section aria-labelledby="related">
+    <h2 id="related">Related calculators and guides</h2>
+    <ul class="cards">
+      {items.map((e) => <li><a href={href(e.slug)}>{e.name}</a><br /><span class="muted">{e.blurb}</span></li>)}
+    </ul>
+  </section>
+)}

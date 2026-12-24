@@ -1,0 +1,23 @@
+---
+interface Props {
+  platform: string;
+  checkedOn: string; // ISO date
+  sources: { label: string; url: string }[];
+  notes?: string[]; // rules we could not verify / do not model
+}
+const { platform, checkedOn, sources, notes = [] } = Astro.props;
+const pretty = new Date(checkedOn + 'T00:00:00Z').toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' });
+---
+<aside class="box source" aria-label="Fee sources">
+  <p><strong>Fees checked: <time datetime={checkedOn}>{pretty}</time></strong>, against {platform}’s official pages:</p>
+  <ul>
+    {sources.map((s) => <li><a href={s.url} rel="noopener" target="_blank">{s.label}</a></li>)}
+  </ul>
+  {notes.length > 0 && (
+    <>
+      <p class="muted" style="margin-bottom:.25rem">Not included or not yet confirmed:</p>
+      <ul class="muted">{notes.map((n) => <li>{n}</li>)}</ul>
+    </>
+  )}
+  <p class="muted" style="margin:0">How we check: <a href="/how-we-check-fees/">our fee-checking process</a>.</p>
+</aside>

@@ -1,0 +1,47 @@
+---
+// Cookie consent banner, shown on every page until the visitor chooses. Accept and Reject are
+// equally prominent. The choice is kept in localStorage ('finvoix-consent'); the footer's
+// "Cookie settings" button reopens the banner. Fixed position, rendered hidden, so it causes no
+// layout shift. Only rendered when analytics is enabled (GTM_CONTAINER_ID set).
+import { GA_ENABLED } from '../site.config';
+---
+{GA_ENABLED && (
+  <>
+    <div id="consent" class="consent" role="dialog" aria-modal="false" aria-labelledby="consent-title" aria-describedby="consent-text" hidden>
+      <div class="consent-inner">
+        <p id="consent-title" class="consent-title">Cookies on Finvoix</p>
+        <p id="consent-text" class="consent-text">We’d like to use Google Analytics cookies to see how people use our calculators, so we can improve them. They’re only set if you accept. The numbers you type are never sent anywhere. <a href="/cookie-policy/">Cookie Policy</a></p>
+        <div class="consent-actions">
+          <button type="button" class="btn consent-btn" data-consent="denied">Reject</button>
+          <button type="button" class="btn consent-btn" data-consent="granted">Accept</button>
+        </div>
+      </div>
+    </div>
+    <script is:inline>
+      (function () {
+        var KEY = 'finvoix-consent';
+        var box = document.getElementById('consent');
+        if (!box) return;
+        var read = function () { try { return localStorage.getItem(KEY); } catch (e) { return null; } };
+        var show = function () { box.hidden = false; document.body.classList.add('consent-open'); };
+        var hide = function () { box.hidden = true; document.body.classList.remove('consent-open'); };
+        var choose = function (value) {
+          try { localStorage.setItem(KEY, value); } catch (e) {}
+          // GTM already running (changed via "Cookie settings"): send an update.
+          // Not running yet (first visit): start it now; it uses the saved choice as its default.
+          if (window.__gtmStarted && window.gtag) window.gtag('consent', 'update', { analytics_storage: value });
+          else if (window.__loadGtm) window.__loadGtm();
+          hide();
+        };
+        box.querySelectorAll('[data-consent]').forEach(function (b) {
+          b.addEventListener('click', function () { choose(b.getAttribute('data-consent')); });
+        });
+        document.querySelectorAll('[data-cookie-settings]').forEach(function (b) {
+          b.addEventListener('click', show);
+        });
+        var saved = read();
+        if (saved !== 'granted' && saved !== 'denied') show();
+      })();
+    </script>
+  </>
+)}

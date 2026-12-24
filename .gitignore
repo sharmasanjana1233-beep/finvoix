@@ -1,0 +1,19 @@
+# Dependencies and build output
+node_modules/
+dist/
+.astro/
+.wrangler/
+
+# Packaged archives
+*.zip
+
+# Local secrets and env files
+.env
+.env.*
+.dev.vars
+
+# Logs and OS files
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db

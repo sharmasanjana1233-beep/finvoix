@@ -1,0 +1,159 @@
+---
+// Rules re-read on eBay and IRS pages 2026-12-16 (docs/fee-sources.md, "eBay 1099-K").
+// The checker uses the tested checkForm1099k function (src/calc/form1099k.ts).
+import GuideLayout from '../../layouts/GuideLayout.astro';
+import { form1099kHtml } from '../../client/form1099k-ui';
+
+const example = { formAmount: 23790, payouts: 18200, fees: 3100, labels: 1450, refunds: 600, other: 0, paidIn: 0 };
+const fields = [
+  { name: 'formAmount', label: 'Gross amount on your 1099-K', help: 'Box 1a on the form.' },
+  { name: 'payouts', label: 'Payouts eBay sent you', help: 'Total for the same calendar year.' },
+  { name: 'fees', label: 'eBay fees', help: 'Include Promoted Listings. Subtract any fee credits.' },
+  { name: 'labels', label: 'Shipping labels bought on eBay', help: 'Subtract voided labels. Leave out labels you bought elsewhere.' },
+  { name: 'refunds', label: 'Refunds to buyers', help: 'Leave out sales tax and canceled orders.' },
+  { name: 'other', label: 'Other amounts eBay took out', help: 'For example, donations. Enter 0 if none.' },
+  { name: 'paidIn', label: 'Money you paid eBay', help: 'From your bank or card, to cover refunds, fees or labels. Enter 0 if none.' },
+] as const;
+
+const faqs = [
+  { q: 'What is the eBay tax form called?', a: 'Form 1099-K, “Payment Card and Third Party Network Transactions”. It reports the gross payments eBay processed for you in a calendar year.' },
+  { q: 'Where do I find my eBay 1099-K?', a: 'Download it in Seller Hub or in My eBay. If you qualify, eBay provides it by January 31 for the year before and emails you when it’s ready. For a paper copy, turn off electronic delivery on your Taxes page.' },
+  { q: 'Why is my eBay 1099-K higher than what I was paid?', a: 'Because it shows gross payments. eBay doesn’t subtract its fees, refunds or other adjustments from the form, but it usually takes them out of your payouts.' },
+  { q: 'Does the eBay 1099-K include sales tax?', a: 'No. eBay’s help page says sales tax and canceled transactions are left out of the gross amount. If your own totals include sales tax, they can be higher than the form.' },
+  { q: 'Do I pay tax on the full 1099-K amount?', a: 'Not usually. The form shows gross payments, not profit. The IRS says fees, refunds and similar items can be deducted from the gross amount on your return. If you start from your payouts instead, eBay’s fees are already out, so don’t deduct them a second time. How you report it depends on whether you sell as a business or sold personal items.' },
+  { q: 'What if I sold less than $20,000 on eBay?', a: 'You may not get a form, but some states have lower thresholds and eBay may send one anyway. You still have to report taxable income. The IRS says this applies whether or not you receive a 1099-K.' },
+];
+---
+<GuideLayout
+  path="/guides/ebay-1099-k/"
+  title="eBay 1099-K Tax Form: Threshold & Why It Doesn’t Match"
+  description="Why your eBay 1099-K tax form doesn’t match your payouts, with a free checker. Plus the $20,000 threshold, where to find the form and how to fix errors."
+  h1="eBay 1099-K tax form: a guide for sellers"
+  crumb="eBay 1099-K"
+  published="2026-12-01"
+  updated="2026-12-16"
+  sources={[
+    { label: 'IRS: Understanding your Form 1099-K', url: 'https://www.irs.gov/businesses/understanding-your-form-1099-k' },
+    { label: 'IRS: Form 1099-K FAQs', url: 'https://www.irs.gov/newsroom/form-1099-k-faqs-general-information' },
+    { label: 'IRS: What to do with Form 1099-K', url: 'https://www.irs.gov/businesses/what-to-do-with-form-1099-k' },
+    { label: 'IRS: Instructions for Form 1099-K', url: 'https://www.irs.gov/instructions/i1099k' },
+    { label: 'IRS: Publication 334, Tax Guide for Small Business', url: 'https://www.irs.gov/publications/p334' },
+    { label: 'eBay Help: Form 1099-K and other US tax forms', url: 'https://www.ebay.com/help/selling/fees-credits-invoices/taxpayer-identification-1099k-forms?id=4794' },
+    { label: 'eBay Help: Reconciling your eBay sales transactions', url: 'https://www.ebay.com/help/selling/fees-credits-invoices/reconciling-ebay-sales-transactions?id=4847' },
+    { label: 'eBay Seller Center: 1099-K and tax withholding FAQs', url: 'https://www.ebay.com/sellercenter/resources/changes-to-ebay-and-your-1099-k' },
+  ]}
+  related={['ebay-fee-calculator', 'guides/ebay-fees', 'guides/are-selling-fees-tax-deductible', 'guides/ebay-fees-by-price', 'guides/paypal-fees']}
+  faqs={faqs}
+>
+  <p class="lead">eBay sends US sellers a Form 1099-K when their payments for the year are <strong>more than $20,000 and</strong> they had <strong>more than 200 transactions</strong>. That is the federal threshold the IRS currently states. A 1099-K is a report of payments, not a tax bill. You must report taxable income whether or not you get one.</p>
+
+  <p>Does your form show more than you were paid? That’s normal. <a href="#checker">Check your numbers below</a>.</p>
+
+  <h2 id="mismatch">Why doesn’t my eBay 1099-K match my sales?</h2>
+  <p>Your 1099-K is usually <strong>higher than your payouts</strong> because it shows what buyers paid before eBay took anything out. Your own sales total can differ as well, depending on what you counted.</p>
+  <div class="table-scroll"><table>
+    <thead><tr><th scope="col">Item</th><th scope="col">What eBay does on the form</th><th scope="col">Effect</th></tr></thead>
+    <tbody>
+      <tr><td>eBay fees and ads</td><td>Doesn’t subtract them</td><td>Form is higher than your payouts</td></tr>
+      <tr><td>Refunds to buyers</td><td>Doesn’t subtract them</td><td>Form is higher than your payouts</td></tr>
+      <tr><td>Shipping labels bought on eBay</td><td>Doesn’t subtract them</td><td>Form is higher than your payouts</td></tr>
+      <tr><td>Sales tax</td><td>Leaves it out</td><td>Form is lower than totals that include tax</td></tr>
+      <tr><td>Canceled orders</td><td>Leaves them out</td><td>Form is lower than totals that include them</td></tr>
+      <tr><td>Late December sales</td><td>Counts the date eBay processed the payment, not the payout date</td><td>Can go either way</td></tr>
+    </tbody>
+  </table></div>
+
+  <section class="calc" id="checker" aria-labelledby="checker-title">
+    <h2 id="checker-title">1099-K checker: what explains the difference?</h2>
+    <p>Enter the totals for one eBay account and one calendar year. We’ve filled in an example. Your numbers stay in your browser.</p>
+    <div class="calc-layout">
+      <form class="calc-inputs" id="k-form" novalidate>
+        <div class="calc-grid">
+          {fields.map((f) => (
+            <div class="field">
+              <label for={`k-${f.name}`}>{f.label}</label>
+              <div class="prefix"><span>$</span><input id={`k-${f.name}`} name={f.name} type="number" inputmode="decimal" min="0" step="0.01" value={String(example[f.name])} aria-describedby={`k-${f.name}-help`} /></div>
+              <span class="help" id={`k-${f.name}-help`}>{f.help}</span>
+            </div>
+          ))}
+        </div>
+        <p><button type="button" class="btn" id="k-clear">Clear the example</button></p>
+        <noscript><p class="muted">Turn on JavaScript to check your own numbers.</p></noscript>
+      </form>
+      <div class="box" id="k-result" aria-live="polite" set:html={form1099kHtml(example)} />
+    </div>
+    <p class="muted">This compares totals. It doesn’t work out your tax or prove that the form is right.</p>
+  </section>
+
+  <h3>If there’s still a gap</h3>
+  <p>Download eBay’s <strong>1099-K detailed report</strong>. It lists every payment on your form, so you can compare it with your orders line by line.</p>
+  <ul>
+    <li><strong>Seller Hub:</strong> Payments → Taxes → 1099-K details → Generate.</li>
+    <li><strong>My eBay:</strong> Payments → Payment reports and taxes → Form 1099-K → Request 1099-K detailed report.</li>
+  </ul>
+  <p>Still can’t explain it? Don’t file a different number without checking. Contact eBay before March 30 and follow <a href="#wrong">the steps for a wrong form</a>.</p>
+
+  <h2>The current 1099-K threshold</h2>
+  <p>The IRS says payment apps and online marketplaces must file a Form 1099-K when a seller’s payments exceed $20,000 <em>and</em> there are more than 200 transactions. The IRS explains that the One, Big, Beautiful Bill retroactively reinstated this threshold. eBay’s help page lists the same two tests.</p>
+  <ul>
+    <li><strong>Both tests must be met</strong> for the federal requirement: over $20,000 and over 200 transactions.</li>
+    <li><strong>Some states have lower thresholds.</strong> eBay’s page refers to “IRS or state minimum reporting thresholds”. Check eBay’s Seller Center FAQ for the states it lists. For tax year 2025, those were Arkansas, the District of Columbia, Illinois, Maryland, Massachusetts, Montana, New Jersey, Rhode Island, Vermont and Virginia. eBay says to confirm the amount with your state.</li>
+    <li><strong>You might get one anyway.</strong> The IRS says a platform may send a 1099-K for lower amounts.</li>
+    <li><strong>No form doesn’t mean no tax.</strong> The IRS says you must report all income, whether or not you receive a 1099-K.</li>
+  </ul>
+
+  <h2>When and where eBay provides it</h2>
+  <ul>
+    <li>eBay says it provides Form 1099-K <strong>by January 31</strong> each year, for the previous calendar year, if you met the thresholds.</li>
+    <li>If you’re eligible, it appears in your eBay account. You can download it from Seller Hub or My eBay.</li>
+    <li>Payments and transactions are combined across eBay accounts that share a tax ID when eBay checks the threshold. Each account then gets its own form.</li>
+    <li>You can update your tax information in the <em>Tax Information</em> section of your Account Settings. eBay says payouts can be put on hold if you don’t provide your taxpayer identification number.</li>
+  </ul>
+
+  <h2>Selling personal items: gains, losses and the 1099-K</h2>
+  <p>Many eBay sellers sell things they once bought for their own use, often for less than they paid. The IRS says:</p>
+  <ul>
+    <li>A <strong>loss</strong> on the sale of a personal item can’t be deducted.</li>
+    <li>A <strong>gain</strong> on a personal item (selling for more than you paid) is taxable. The IRS points to Form 8949 and Schedule D.</li>
+    <li>The IRS page “What to do with Form 1099-K” explains how to report a 1099-K amount that includes personal items sold at a loss. It gives two ways: the space at the top of Schedule 1 (Form 1040), or Form 8949. Read it, or ask a tax professional, before you file.</li>
+  </ul>
+
+  <h2 id="wrong">If your 1099-K is wrong</h2>
+  <ol>
+    <li><strong>Contact eBay</strong>, the issuer, and ask for a corrected form. The IRS says: contact the issuer immediately. The IRS can’t correct your Form 1099-K.</li>
+    <li><strong>Do it early.</strong> eBay asks sellers to raise concerns about their 1099-K <strong>no later than March 30</strong>.</li>
+    <li><strong>If you can’t get a corrected form</strong>, the IRS says to report the amount from your incorrect form in the entry space at the top of Schedule 1 (Form 1040). Its page “What to do with Form 1099-K” has the details. Keep records that show why the amount is wrong.</li>
+  </ol>
+
+  <h2>Keep good records</h2>
+  <p>A 1099-K reports gross payments, not profit. IRS Publication 334 notes that the amount on a Form 1099-K “may not be the amount you should report as income.” Keep your eBay reports, fee statements, receipts for what you paid for items, and shipping costs. Our <a href="/ebay-fee-calculator/">eBay fee calculator</a> shows how a sale breaks down into fees, payout and profit.</p>
+
+  <p class="box disclaimer"><strong>This is not tax advice.</strong> It summarises the IRS and eBay pages listed below as of the date shown. Tax rules can change and depend on your situation. Talk to a qualified tax professional.</p>
+</GuideLayout>
+
+<style>
+  .calc-layout { gap: 1rem; }
+  #k-result { margin: 0; }
+  #k-result :global(.k-table) { width: 100%; }
+  #k-result :global(th) { text-align: left; font-weight: 500; }
+  #k-result :global(td) { text-align: right; white-space: nowrap; }
+</style>
+
+<script>
+  import { form1099kHtml } from '../../client/form1099k-ui';
+  const form = document.getElementById('k-form') as HTMLFormElement | null;
+  const out = document.getElementById('k-result');
+  if (form && out) {
+    const num = (n: string) => Number((form.elements.namedItem(n) as HTMLInputElement).value) || 0;
+    const run = () => {
+      out.innerHTML = form1099kHtml({ formAmount: num('formAmount'), payouts: num('payouts'), fees: num('fees'), labels: num('labels'), refunds: num('refunds'), other: num('other'), paidIn: num('paidIn') });
+    };
+    form.addEventListener('input', run);
+    form.addEventListener('submit', (e) => e.preventDefault());
+    document.getElementById('k-clear')?.addEventListener('click', () => {
+      form.querySelectorAll('input').forEach((el) => { el.value = ''; });
+      run();
+      form.querySelector('input')?.focus();
+    });
+  }
+</script>

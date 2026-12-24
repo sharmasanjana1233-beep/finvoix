@@ -1,0 +1,92 @@
+---
+// Standard calculator page: every section CLAUDE.md requires, in order.
+// Above the calculator: H1, short intro (rate), trust strip (fees checked · source(s) · author).
+// Two modes:
+//  - Classic: slots "about", "examples", "table", "differs", "extra" under fixed headings.
+//  - Custom (when a "body" slot is given): the page supplies its own H2 sections in its own order;
+//    the layout then adds "Fee changes", the FAQ, Sources, related links, author bio and disclaimer.
+import BaseLayout from './BaseLayout.astro';
+import SourceBox from '../components/SourceBox.astro';
+import FAQ from '../components/FAQ.astro';
+import RelatedLinks from '../components/RelatedLinks.astro';
+import Disclaimer from '../components/Disclaimer.astro';
+import AuthorBio from '../components/AuthorBio.astro';
+import FeeChart from '../components/FeeChart.astro';
+import { webAppLd, faqLd } from '../lib/schema';
+import { AUTHOR } from '../site.config';
+
+interface Props {
+  path: string;
+  title: string;
+  description: string;
+  h1: string;
+  crumb: string;
+  platform: string;
+  /** Short intro with the current rate (may contain <strong>). */
+  rate: string;
+  /** Label for the trust-strip source link; defaults to "<platform> official fee page". */
+  trustSourceLabel?: string;
+  /** Several named source links for the trust strip (overrides trustSourceLabel). */
+  trustSources?: { label: string; url: string }[];
+  checkedOn: string;
+  sources: { label: string; url: string }[];
+  notes?: string[];
+  faqs: { q: string; a: string }[];
+  related: string[];
+  changelog: { date: string; text: string }[];
+  /** Slug of the "where your $100 goes" chart (src/lib/charts.ts), shown after the calculator. */
+  chart?: string;
+}
+const p = Astro.props;
+const pretty = new Date(p.checkedOn + 'T00:00:00Z').toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' });
+const ext = (url: string) => (/^https?:/.test(url) ? { rel: 'noopener', target: '_blank' } : {});
+const trust = p.trustSources ?? [{ label: p.trustSourceLabel ?? `${p.platform} official fee page`, url: p.sources[0].url }];
+const custom = Astro.slots.has('body');
+// Section headings carry the platform name (keyword + clearer for AI answers), unless the page covers several platforms.
+const named = /^[A-Z]/.test(p.platform);
+const ld = [webAppLd({ name: p.h1, path: p.path, description: p.description, dateModified: p.checkedOn }), ...(p.faqs.length ? [faqLd(p.faqs)] : [])];
+---
+<BaseLayout title={p.title} description={p.description} path={p.path} crumbs={[{ name: p.crumb, path: p.path }]} jsonLd={ld}>
+  <h1>{p.h1}</h1>
+  <div class="rate" set:html={p.rate} />
+  <p class="trust">
+    <span>Fees checked <time datetime={p.checkedOn}>{pretty}</time></span>
+    <span class="sep" aria-hidden="true">·</span>
+    <span>Source: {trust.map((s, i) => <>{i > 0 && ' & '}<a href={s.url} {...ext(s.url)}>{s.label}</a></>)}</span>
+    <span class="sep" aria-hidden="true">·</span>
+    <span>By <a href={AUTHOR.bioUrl} rel="author">{AUTHOR.name}</a></span>
+  </p>
+  <slot />
+  {p.chart && <FeeChart slug={p.chart} />}
+  {custom ? (
+    <>
+      <slot name="body" />
+      <section aria-labelledby="changelog">
+        <h2 id="changelog">Fee changes</h2>
+        <ul>{p.changelog.map((c) => <li><time datetime={c.date}>{c.date}</time>: {c.text}</li>)}</ul>
+      </section>
+      <FAQ items={p.faqs} heading="Frequently asked questions" />
+      <section aria-labelledby="sources"><h2 id="sources">Sources</h2>
+        <SourceBox platform={p.platform} checkedOn={p.checkedOn} sources={p.sources} notes={p.notes} />
+      </section>
+      <RelatedLinks slugs={p.related} />
+    </>
+  ) : (
+    <>
+      <div class="about"><slot name="about" /></div>
+      <SourceBox platform={p.platform} checkedOn={p.checkedOn} sources={p.sources} notes={p.notes} />
+      <section aria-labelledby="examples"><h2 id="examples">{named ? `${p.platform} fee examples` : 'Worked examples'}</h2><slot name="examples" /></section>
+      <section aria-labelledby="table"><h2 id="table">{named ? `${p.platform} fees by amount` : 'Fee table'}</h2><slot name="table" /></section>
+      <section aria-labelledby="differs"><h2 id="differs">{named ? `Why your ${p.platform} payout may differ` : 'Why your payout may differ'}</h2><slot name="differs" /></section>
+      <slot name="extra" />
+      <FAQ items={p.faqs} heading={named ? `${p.platform} fees: frequently asked questions` : 'Frequently asked questions'} />
+      <RelatedLinks slugs={p.related} />
+      <section aria-labelledby="changelog">
+        <h2 id="changelog">Changelog</h2>
+        <ul>{p.changelog.map((c) => <li><time datetime={c.date}>{c.date}</time>: {c.text}</li>)}</ul>
+      </section>
+    </>
+  )}
+  <AuthorBio />
+  <Disclaimer />
+</BaseLayout>

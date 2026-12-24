@@ -1,0 +1,18 @@
+---
+interface Props {
+  caption: string;
+  headers: string[];
+  rows: (string | number)[][];
+  numericFrom?: number; // columns at/after this index are right-aligned
+}
+const { caption, headers, rows, numericFrom = 1 } = Astro.props;
+---
+<div class="table-scroll">
+  <table>
+    <caption>{caption}</caption>
+    <thead><tr>{headers.map((h, i) => <th scope="col" class={i >= numericFrom ? 'num' : undefined}>{h}</th>)}</tr></thead>
+    <tbody>
+      {rows.map((r) => <tr>{r.map((c, i) => <td class={i >= numericFrom ? 'num' : undefined}>{c}</td>)}</tr>)}
+    </tbody>
+  </table>
+</div>

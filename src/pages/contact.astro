@@ -1,0 +1,12 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { ORG, SITE_NAME } from '../site.config';
+---
+<BaseLayout title={`Contact ${SITE_NAME}`} description={`Contact ${SITE_NAME} to report a fee change, a calculation error or a question.`} path="/contact/" crumbs={[{ name: 'Contact', path: '/contact/' }]}>
+  <h1>Contact us</h1>
+  <p>Found a fee that changed, or a result that doesn’t match your platform’s fee preview? Please tell us. Include the calculator, the inputs you used, and a screenshot of the platform’s preview if you can. We check every report against the official fee page.</p>
+  <p>Email: <a href={`mailto:${ORG.email}`}>{ORG.email}</a></p>
+  <p>Location: {ORG.location}</p>
+  <p>We read every message. Fee corrections are checked against the platform’s official page before anything on the site changes.</p>
+  <p class="muted">We can’t give personal tax or financial advice. See our <a href="/disclaimer/">disclaimer</a> and <a href="/how-we-check-fees/">how we check fees</a>.</p>
+</BaseLayout>

@@ -1,0 +1,113 @@
+---
+// Marketplace fee comparison (eBay, Etsy, Poshmark, Mercari, Whatnot). Every number is generated at build time
+// from the tested calculators; every rate comes from each platform's official fee page (docs/fee-sources.md).
+// Same item price on every platform, no shipping charged to the buyer, no sales tax, no ads or promotions.
+import GuideLayout from '../../layouts/GuideLayout.astro';
+import FeeTable from '../../components/FeeTable.astro';
+import { calcEbay } from '../../calc/ebay';
+import { calcEtsy } from '../../calc/etsy';
+import { calcPoshmark } from '../../calc/poshmark';
+import { calcMercari } from '../../calc/mercari';
+import { calcWhatnot } from '../../calc/whatnot';
+import { usd } from '../../calc/core';
+import { checkedOn as ebayChecked, sourceUrl as ebayUrl } from '../../fees/ebay';
+import { checkedOn as etsyChecked, sourceUrl as etsyUrl } from '../../fees/etsy';
+import { checkedOn as poshChecked, sourceUrl as poshUrl } from '../../fees/poshmark';
+import { checkedOn as mercariChecked, sourceUrl as mercariUrl } from '../../fees/mercari';
+import { checkedOn as whatnotChecked, sourceUrl as whatnotUrl } from '../../fees/whatnot';
+import { compareAlt, compareHeight, COMPARE_W } from '../../lib/charts';
+
+const prices = [10, 25, 50, 100, 250];
+const platforms = [
+  { name: 'eBay', href: '/ebay-fee-calculator/', fn: (p: number) => calcEbay({ price: p }) },
+  { name: 'Etsy', href: '/etsy-fee-calculator/', fn: (p: number) => calcEtsy({ price: p }) },
+  { name: 'Poshmark', href: '/poshmark-fee-calculator/', fn: (p: number) => calcPoshmark({ price: p }) },
+  { name: 'Mercari', href: '/mercari-fee-calculator/', fn: (p: number) => calcMercari({ price: p }) },
+  { name: 'Whatnot', href: '/whatnot-fee-calculator/', fn: (p: number) => calcWhatnot({ price: p, category: 'other' }) },
+];
+// "Fees last checked" = the oldest check among the five platforms, so the date never overstates freshness.
+const checkedOn = [ebayChecked, etsyChecked, poshChecked, mercariChecked, whatnotChecked].sort()[0];
+
+const ranked = (p: number) => platforms.map((pl) => ({ name: pl.name, fees: pl.fn(p).totalFees })).sort((a, b) => a.fees - b.fees);
+const feeRows = prices.map((p) => [usd(p), ...platforms.map((pl) => usd(pl.fn(p).totalFees))]);
+const payoutRows = prices.map((p) => [usd(p), ...platforms.map((pl) => usd(pl.fn(p).payout))]);
+const cheapRows = prices.map((p) => { const r = ranked(p); return [usd(p), `${r[0].name} (${usd(r[0].fees)})`, `${r[r.length - 1].name} (${usd(r[r.length - 1].fees)})`]; });
+const at50 = ranked(50);
+const at10 = ranked(10);
+const at250 = ranked(250);
+const fee = (name: string, p: number) => platforms.find((x) => x.name === name)!.fn(p).totalFees;
+const list = (r: { name: string; fees: number }[]) => r.map((x) => `${x.name} ${usd(x.fees)}`).join(', ');
+
+const faqs = [
+  { q: 'Which US selling platform has the lowest fees?', a: `It depends on the price. On a $50 sale with no shipping or tax, fees are: ${list(at50)}. At $10 the cheapest is ${at10[0].name} (${usd(at10[0].fees)}); at $250 it’s ${at250[0].name} (${usd(at250[0].fees)}).` },
+  { q: 'Is Poshmark more expensive than eBay?', a: `From $15 up, yes: Poshmark keeps 20%, while eBay takes 13.6% plus a $0.40 per-order fee in most categories. On $50 that’s ${usd(fee('Poshmark', 50))} on Poshmark vs ${usd(fee('eBay', 50))} on eBay. Under $15 Poshmark charges a flat $2.95, so on a $10 sale it’s ${usd(fee('Poshmark', 10))} vs ${usd(fee('eBay', 10))} on eBay. On Poshmark the buyer pays for shipping and you get a prepaid label, so you don’t pay for a label as you often do on eBay.` },
+  { q: 'Which platform is cheapest for items under $15?', a: `On a $10 sale with no shipping or tax: ${list(at10)}. Fixed fees, such as Etsy’s $0.20 listing fee and payment processing, and Poshmark’s flat $2.95, take a big share of small sales.` },
+  { q: 'Do these fees include shipping?', a: 'No. The comparison assumes the buyer isn’t charged shipping. On eBay, Etsy, Mercari and Whatnot, shipping the buyer pays is added to the amount some or all fees are charged on, so fees go up. Poshmark buyers pay shipping to Poshmark, and you get a prepaid label.' },
+  { q: 'Do sales taxes change marketplace fees?', a: 'On some platforms. eBay charges its final value fee on the total including sales tax, and Etsy and Whatnot charge payment processing on a total that includes tax. Poshmark’s fee is on the order price and Mercari’s on item plus buyer-paid shipping, so tax doesn’t raise them.' },
+];
+---
+<GuideLayout
+  path="/guides/platform-fee-comparison/"
+  title="eBay vs Etsy vs Poshmark vs Mercari vs Whatnot Fees"
+  description="Which US selling platform has the lowest fees? The same sale on eBay, Etsy, Poshmark, Mercari and Whatnot, $10 to $250, from official rates."
+  h1="Selling fee comparison: eBay, Etsy, Poshmark, Mercari and Whatnot"
+  crumb="Platform fee comparison"
+  published="2026-12-01"
+  updated={checkedOn}
+  image="/charts/marketplace-fees-50.svg"
+  sources={[
+    { label: 'eBay: Selling fees', url: ebayUrl },
+    { label: 'Etsy: Fees & Payments Policy', url: etsyUrl },
+    { label: 'Poshmark: Fee Policy', url: poshUrl },
+    { label: 'Mercari: Fees on Mercari', url: mercariUrl },
+    { label: 'Whatnot: Seller fees', url: whatnotUrl },
+  ]}
+  related={['guides/ebay-fees', 'ebay-fee-calculator', 'etsy-fee-calculator', 'poshmark-fee-calculator', 'mercari-fee-calculator']}
+  faqs={faqs}
+>
+  <p class="lead"><strong>Selling fees</strong> are what a marketplace keeps from each sale before paying you. On a $50 US sale with no shipping charged and no sales tax, fees from lowest to highest are: {at50.map((x, i) => <>{i > 0 && ', '}<strong>{x.name}</strong> {usd(x.fees)}</>)}. The cheapest platform changes with the price, and fees are only part of the picture.</p>
+
+  <figure class="fee-chart">
+    <img src="/charts/marketplace-fees-50.svg" alt={compareAlt()} width={COMPARE_W} height={compareHeight()} loading="lazy" decoding="async" />
+    <figcaption>Seller fees on the same $50 sale: {list(at50)}.</figcaption>
+  </figure>
+
+  <div class="box">
+    <p><strong>Key points</strong></p>
+    <ul>
+      <li><strong>Mercari</strong> takes a flat 10% of the item price plus any shipping the buyer pays, with no payment processing fee.</li>
+      <li><strong>Etsy</strong> charges three fees: $0.20 to list, 6.5% per transaction and 3% + $0.25 processing.</li>
+      <li><strong>Whatnot</strong> commission is 8% at the Standard tier, plus 2.9% + $0.30 processing; it drops as your sales grow.</li>
+      <li><strong>eBay</strong> takes 13.6% in most categories plus $0.30–$0.40 per order.</li>
+      <li><strong>Poshmark</strong> keeps 20% from $15 up (a flat $2.95 below $15), but the buyer pays shipping and you get a prepaid label.</li>
+    </ul>
+  </div>
+
+  <h2>Which platform has the lowest fees?</h2>
+  <p>The cheapest platform depends on the sale price. With no shipping charged and no sales tax:</p>
+  <FeeTable caption="Lowest and highest fees by sale price" headers={['Sale price', 'Lowest fees', 'Highest fees']} rows={cheapRows} />
+
+  <h2>Total fees by sale price</h2>
+  <p>Each platform’s total seller fees on the same item price:</p>
+  <FeeTable caption="Total seller fees, same item price" headers={['Sale price', ...platforms.map((p) => p.name)]} rows={feeRows} />
+
+  <h2>What you receive after fees</h2>
+  <p>Your payout before item cost and shipping labels:</p>
+  <FeeTable caption="Payout after fees (before your item cost and shipping)" headers={['Sale price', ...platforms.map((p) => p.name)]} rows={payoutRows} />
+
+  <h2>How we compared</h2>
+  <ul>
+    <li>Same item price on every platform, no shipping charged to the buyer, no sales tax, no ads or promotions.</li>
+    <li><strong>eBay:</strong> most categories, no Store. <strong>Etsy:</strong> including the $0.20 listing fee, no Offsite Ads. <strong>Whatnot:</strong> “Other” category at the Standard tier. <strong>Poshmark:</strong> the buyer pays shipping to Poshmark. <strong>Mercari:</strong> current fee structure for new listings.</li>
+    <li>Numbers come from our tested calculators. Every rate is taken from each platform’s official fee page, linked under Official sources below.</li>
+  </ul>
+
+  <h2>What the tables don’t show</h2>
+  <ul>
+    <li><strong>Shipping works differently.</strong> On eBay, Etsy, Mercari and Whatnot, shipping the buyer pays can add to the fee base. Poshmark buyers pay shipping to Poshmark.</li>
+    <li><strong>Sales tax</strong> raises fees on eBay (final value fee), Etsy (processing) and Whatnot (processing), but not on Poshmark or Mercari.</li>
+    <li><strong>Price isn’t the same everywhere.</strong> The same item may sell faster, or for more, on one platform.</li>
+    <li><strong>Ads and seller programs</strong> (eBay Promoted Listings, Etsy Offsite Ads, Whatnot tiers) change the result.</li>
+  </ul>
+  <p>Run your own numbers on each calculator: <a href="/ebay-fee-calculator/">eBay</a>, <a href="/etsy-fee-calculator/">Etsy</a>, <a href="/poshmark-fee-calculator/">Poshmark</a>, <a href="/mercari-fee-calculator/">Mercari</a>, <a href="/whatnot-fee-calculator/">Whatnot</a>. For every eBay fee in detail, read <a href="/guides/ebay-fees/">eBay fees explained</a>. Getting paid directly instead of through a marketplace? See the <a href="/guides/paypal-fees/">PayPal fees</a> and <a href="/guides/stripe-fees/">Stripe fees</a> guides.</p>
+</GuideLayout>

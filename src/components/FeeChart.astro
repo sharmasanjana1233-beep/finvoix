@@ -1,0 +1,12 @@
+---
+// "Where your $100 goes" figure: a real image file next to the relevant text, with descriptive alt text
+// (Google SEO Starter Guide: images near relevant text + alt text).
+import { chartFor, chartAlt, chartHeight, CHART_W } from '../lib/charts';
+import { usd } from '../calc/core';
+interface Props { slug: string }
+const c = chartFor(Astro.props.slug);
+---
+<figure class="fee-chart">
+  <img src={`/charts/${c.slug}.svg`} alt={chartAlt(c)} width={CHART_W} height={chartHeight(c)} loading="lazy" decoding="async" />
+  <figcaption>Where your $100 goes on {c.platform} ({c.example.replace(/^a \$100 [^(]*\(?/, '').replace(/\)$/, '') || 'standard rates'}): you keep {usd(c.r.payout)} and {c.platform} takes {usd(c.r.totalFees)}.</figcaption>
+</figure>

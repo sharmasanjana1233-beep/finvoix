@@ -1,0 +1,69 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { SITE_NAME, GA_ENABLED, GA_SINCE } from '../site.config';
+// This page switches automatically with GTM_CONTAINER_ID (site.config.ts):
+//  - analytics off: verified 2026-12-08 that finvoix.com sets no cookies and uses no browser storage.
+//  - analytics on: describes Google Analytics 4 cookies as documented by Google
+//    (support.google.com/analytics/answer/11397207, checked 2026-12-09).
+const updated = GA_ENABLED && GA_SINCE.iso ? GA_SINCE : { iso: '2026-12-08', text: 'December 8, 2026' };
+const description = GA_ENABLED
+  ? `How ${SITE_NAME} uses cookies: Google Analytics only if you accept, no advertising cookies. What each cookie does and how to change your choice.`
+  : `How ${SITE_NAME} uses cookies: we set none ourselves and run no analytics or ad trackers. What our host may set, and your choices.`;
+---
+<BaseLayout title="Cookie Policy" description={description} path="/cookie-policy/" crumbs={[{ name: 'Cookie Policy', path: '/cookie-policy/' }]}>
+  <h1>Cookie Policy</h1>
+  <p class="muted">Last updated: <time datetime={updated.iso}>{updated.text}</time></p>
+
+  <p>This page explains which cookies and similar technologies {SITE_NAME} uses when you visit finvoix.com.</p>
+
+  <h2>What are cookies?</h2>
+  <p>Cookies are small text files that a website can save in your browser. They are often used to remember settings, keep you signed in, measure visits or show ads. Similar technologies include browser storage (such as localStorage) and tracking pixels.</p>
+
+  {GA_ENABLED ? (
+    <>
+      <h2>Analytics cookies (Google Analytics)</h2>
+      <p>We use Google Analytics 4 to understand how many people visit, which calculators they use and how they found us. This helps us decide which calculators and guides to improve. Google Analytics sets these first-party cookies:</p>
+      <div class="table-scroll">
+        <table>
+          <caption>Google Analytics cookies</caption>
+          <thead><tr><th>Cookie</th><th>Purpose</th><th>Default lifetime</th></tr></thead>
+          <tbody>
+            <tr><td><code>_ga</code></td><td>Distinguishes one visitor from another</td><td>2 years</td></tr>
+            <tr><td><code>_ga_&lt;ID&gt;</code></td><td>Keeps track of the current visit (session)</td><td>2 years</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>Browsers may delete these cookies sooner if you don’t come back. We don’t use advertising cookies, and Google Analytics is set so that advertising features are turned off.</p>
+      <h2>Your consent</h2>
+      <ul>
+        <li><strong>Google Analytics cookies are only set if you click “Accept”</strong> in our cookie banner. Until you choose, or if you click “Reject”, they are not set.</li>
+        <li>Without your consent, Google may still receive limited information without cookies (for example that a page was viewed), which it uses to estimate overall visits. It can’t recognise you from one visit to the next.</li>
+        <li>We remember your choice in your browser’s local storage (<code>finvoix-consent</code>) so we don’t ask on every page. This is strictly necessary and contains only “granted” or “denied”.</li>
+        <li>You can change your mind at any time with the <strong>Cookie settings</strong> link at the bottom of every page.</li>
+      </ul>
+      <p>The numbers you type into a calculator are never sent to Google Analytics or to us.</p>
+    </>
+  ) : (
+    <>
+      <h2>Cookies we set</h2>
+      <p><strong>None.</strong> {SITE_NAME} does not set any cookies of its own, and our pages do not save anything in your browser’s storage. The calculators run entirely in your browser, and the numbers you type are not stored or sent to us.</p>
+      <h2>Analytics and advertising</h2>
+      <p>We do not currently use analytics, advertising or social media tracking on this site, so no third-party tracking cookies are placed through our pages. If we add any of these in future, we will update this policy first and, where the law requires it, ask for your consent before any non-essential cookie is set.</p>
+    </>
+  )}
+
+  <h2>Our hosting provider</h2>
+  <p>The site is delivered through Cloudflare. To protect the site against abuse and automated attacks, Cloudflare may in some situations set a strictly necessary security cookie (for example, after a security check). These cookies are not used to track you for advertising. You can read more in <a href="https://www.cloudflare.com/privacypolicy/" rel="noopener" target="_blank">Cloudflare’s privacy policy</a>.</p>
+
+  <h2>Links to other websites</h2>
+  <p>Our calculators link to platforms’ official fee pages (for example eBay, Etsy or PayPal). Those websites have their own cookie policies, which apply once you visit them.</p>
+
+  <h2>Your choices</h2>
+  <p>You can block or delete cookies at any time in your browser settings. The calculators keep working if you block them.</p>
+  {GA_ENABLED && (
+    <p>To stop Google Analytics on every website, you can install Google’s <a href="https://tools.google.com/dlpage/gaoptout" rel="noopener" target="_blank">Google Analytics Opt-out Browser Add-on</a> (Chrome, Firefox, Safari and Edge).</p>
+  )}
+
+  <h2>Questions</h2>
+  <p>If you have a question about this policy, please <a href="/contact/">contact us</a>. See also our <a href="/privacy/">Privacy Policy</a>, <a href="/terms/">Terms &amp; Conditions</a> and <a href="/disclaimer/">Disclaimer</a>.</p>
+</BaseLayout>

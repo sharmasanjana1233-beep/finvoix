@@ -1,0 +1,7 @@
+# Cloudflare Pages redirects. Old sitemap URLs point to the single sitemap.
+/sitemap-index.xml /sitemap.xml 301
+/sitemap-0.xml /sitemap.xml 301
+
+# Google Search Console verification: serve the exact .html URL with 200 (Pages would otherwise
+# 308-redirect it to the extensionless URL).
+/google508209ba9119d21d.html /google508209ba9119d21d 200

@@ -1,0 +1,146 @@
+---
+// Stripe fees explained: informational hub for "stripe fees" (5.4K, SD 10) + "stripe fees per transaction",
+// "calculate stripe fees" (keyword map: docs/article-keyword-map.md §3; competitor gaps: docs/content-gaps.md;
+// questions from Google autocomplete via Ubersuggest, 2026-12-14). Rates: src/fees/stripe.ts (official
+// stripe.com/pricing, US; docs/fee-sources.md). Every dollar figure is computed by the tested calc functions.
+import GuideLayout from '../../layouts/GuideLayout.astro';
+import FeeTable from '../../components/FeeTable.astro';
+import FeeChart from '../../components/FeeChart.astro';
+import { calcStripe } from '../../calc/stripe';
+import { calcPaypal } from '../../calc/paypal';
+import { calcSquare } from '../../calc/square';
+import { usd, solvePrice } from '../../calc/core';
+import { checkedOn, sourceUrl, STRIPE_FEES } from '../../fees/stripe';
+import { sourceUrl as paypalSourceUrl } from '../../fees/paypal';
+import { sourceUrl as squareSourceUrl } from '../../fees/square';
+import { TITLE_YEAR } from '../../site.config';
+
+const refundsUrl = 'https://docs.stripe.com/refunds';
+const paymentsPricingUrl = 'https://stripe.com/payments/pricing';
+const surchargeUrl = 'https://squareup.com/help/us/en/article/8596-set-up-and-manage-card-surcharges';
+const card = (a: number) => calcStripe({ amount: a });
+const ach = (a: number) => calcStripe({ amount: a, method: 'ach' });
+const pctOf = (fee: number, a: number) => `${((fee / a) * 100).toFixed(1)}%`;
+
+const amountRows = [1, 5, 10, 20, 50, 100, 500, 1000, 5000].map((a) => [usd(a), usd(card(a).totalFees), pctOf(card(a).totalFees, a), usd(card(a).payout)]);
+const typeRows: string[][] = [
+  ['Online card, issued in the US', '2.9% + 30¢', usd(card(100).totalFees)],
+  ['Manually entered card', '+0.5%', usd(calcStripe({ amount: 100, manualEntry: true }).totalFees)],
+  ['Card issued outside the US', '+1.5%', usd(calcStripe({ amount: 100, international: true }).totalFees)],
+  ['Currency conversion needed', '+1%', usd(calcStripe({ amount: 100, currencyConversion: true }).totalFees)],
+  ['ACH Direct Debit (bank payment)', '0.8%, max $5', usd(ach(100).totalFees)],
+  ['In person (Stripe Terminal)', '2.7% + 5¢', usd(calcStripe({ amount: 100, method: 'terminal' }).totalFees)],
+  ['Tap to Pay', '+$0.10 per authorization', usd(calcStripe({ amount: 100, method: 'terminal', tapToPay: true }).totalFees)],
+  ['Instant Payout', '1.5% of the payout, min 50¢', '—'],
+  ['Dispute (chargeback)', `$${STRIPE_FEES.disputeFee.toFixed(2)}`, '—'],
+];
+const worst = calcStripe({ amount: 100, international: true, currencyConversion: true });
+const need = (net: number) => solvePrice((p) => calcStripe({ amount: p }), net, 'payout')!;
+const grossRows = [10, 50, 100, 500, 1000].map((n) => [usd(n), usd(need(n)), usd(need(n) - n)]);
+const achRows = [10, 100, 625, 1000, 5000].map((a) => [usd(a), usd(card(a).totalFees), usd(ach(a).totalFees), usd(card(a).totalFees - ach(a).totalFees)]);
+const vsRows = [10, 50, 100, 500, 1000].map((a) => [
+  usd(a),
+  usd(card(a).totalFees),
+  usd(calcSquare({ amount: a, method: 'online' }).totalFees),
+  usd(calcSquare({ amount: a, method: 'online', plan: 'plus' }).totalFees),
+  usd(calcPaypal({ amount: a, type: 'checkout' }).totalFees),
+  usd(calcPaypal({ amount: a, type: 'cards' }).totalFees),
+]);
+const ip = calcStripe({ amount: 100, instantPayout: true });
+const ipLine = ip.lines.find((l) => l.label === 'Instant Payout fee')!.amount;
+
+const faqs = [
+  { q: 'How much does Stripe charge per transaction in the US?', a: `2.9% + 30¢ for each successful online payment with a US-issued card, so ${usd(card(100).totalFees)} on $100 and ${usd(card(10).totalFees)} on $10. Cards issued outside the US add 1.5%, manually entered cards add 0.5%, and currency conversion adds 1%.` },
+  { q: 'How much are Stripe fees on $1,000?', a: `${usd(card(1000).totalFees)} for a US card payment online, so you keep ${usd(card(1000).payout)}. The same $1,000 paid by ACH Direct Debit costs ${usd(ach(1000).totalFees)}, because Stripe caps its 0.8% ACH fee at $5.` },
+  { q: 'Who pays Stripe fees, the business or the customer?', a: 'The business that receives the payment pays Stripe’s fee; the customer pays the price you charge. To have the customer cover it, set your price to (the amount you want + $0.30) ÷ 0.971 for a US card online. Some states ban or restrict separate card surcharges, so check the rules before adding one.' },
+  { q: 'Does Stripe give fees back when you refund a payment?', a: `No. Stripe’s refund documentation says its processing fees from the original payment aren’t returned, and that a refund itself may carry a fee. Refund a $100 card payment in full and you are at least ${usd(card(100).totalFees)} down.` },
+  { q: 'Why are Stripe fees so high on small payments?', a: `Because of the fixed 30¢. On a $5 payment the fee is ${usd(card(5).totalFees)}, which is ${pctOf(card(5).totalFees, 5)} of the sale; on $1 it’s ${pctOf(card(1).totalFees, 1)}. From about $100 up, it stays close to 3%.` },
+  { q: 'How do I calculate Stripe fees?', a: 'Multiply the amount by 2.9% and add $0.30. For $250 that’s $7.25 + $0.30 = $7.55. To find what to charge so you receive an exact amount, use (amount you want + $0.30) ÷ 0.971.' },
+  { q: 'Is Stripe cheaper than PayPal or Square?', a: `For a $100 online card payment: Stripe ${usd(card(100).totalFees)}, Square ${usd(calcSquare({ amount: 100, method: 'online' }).totalFees)} on its Free plan, PayPal ${usd(calcPaypal({ amount: 100, type: 'cards' }).totalFees)} for a standard card payment and ${usd(calcPaypal({ amount: 100, type: 'checkout' }).totalFees)} through PayPal Checkout. PayPal’s Advanced Credit and Debit Card Payments (2.89% + $0.29) is slightly cheaper at ${usd(calcPaypal({ amount: 100, type: 'advancedCards' }).totalFees)}.` },
+];
+---
+<GuideLayout
+  path="/guides/stripe-fees/"
+  title={`Stripe Fees ${TITLE_YEAR}: Per Transaction Cost in the US`}
+  description="Stripe charges 2.9% + 30¢ per US online card payment and 0.8% (max $5) for ACH. See Stripe's main fees, refunds, payouts and Stripe vs PayPal and Square."
+  h1="Stripe fees explained: what Stripe charges per transaction"
+  crumb="Stripe fees"
+  published="2026-12-14"
+  updated={checkedOn}
+  sources={[
+    { label: 'Stripe: Pricing (United States)', url: sourceUrl },
+    { label: 'Stripe: Payments pricing', url: paymentsPricingUrl },
+    { label: 'Stripe Docs: Refunds', url: refundsUrl },
+    { label: 'Square Help: Card surcharges', url: surchargeUrl },
+    { label: 'PayPal: Merchant and business fees (US)', url: paypalSourceUrl },
+    { label: 'Square: Pricing (US)', url: squareSourceUrl },
+  ]}
+  related={['stripe-fee-calculator', 'guides/paypal-fees', 'square-fee-calculator', 'paypal-fee-calculator', 'guides/are-selling-fees-tax-deductible']}
+  faqs={faqs}
+>
+  <p class="lead"><strong>Stripe fees</strong> in the US are <strong>2.9% + 30¢</strong> for each successful online payment with a US card. On a $100 payment, Stripe takes <strong>{usd(card(100).totalFees)}</strong> and you keep {usd(card(100).payout)}. Bank payments by ACH Direct Debit cost <strong>0.8%, capped at $5</strong>, and in-person payments cost 2.7% + 5¢.</p>
+  <p>To work out your own amount, use the <a href="/stripe-fee-calculator/">Stripe fee calculator</a>. It runs on the same rates as this guide.</p>
+  <FeeChart slug="stripe" />
+
+  <div class="box">
+    <p><strong>Key points</strong></p>
+    <ul>
+      <li>US online card payments: <strong>2.9% + 30¢</strong>. International cards add 1.5%, manual entry 0.5%, currency conversion 1%.</li>
+      <li>ACH Direct Debit: <strong>0.8%, never more than $5</strong>, so it’s much cheaper for large invoices.</li>
+      <li>The business pays the fee, not the customer.</li>
+      <li>Stripe keeps its fee when you refund, and charges $15 when a customer disputes a payment.</li>
+      <li>Standard payouts to your bank are free; Instant Payouts cost 1.5% (min 50¢).</li>
+    </ul>
+  </div>
+
+  <h2>How much does Stripe charge per transaction?</h2>
+  <p>For a US card paying online, Stripe charges 2.9% of the amount plus a fixed 30¢. Here is what that comes to at common amounts:</p>
+  <FeeTable caption="Stripe fee per online US card payment" headers={['Payment', 'Stripe fee', 'Fee as % of payment', 'You keep']} rows={amountRows} />
+  <p>The 30¢ is why small payments cost so much more in percentage terms: a third of a $1 payment goes to fees, while anything from about $100 up costs close to 3%.</p>
+
+  <h2>Stripe payment fees in the US</h2>
+  <p>Stripe’s standard US rates range from 0.8% (ACH, max $5) to 2.9% + 30¢ plus extras for cards, as listed below with the fee on a $100 payment. This guide covers payment fees only, not other Stripe products such as Billing or Invoicing.</p>
+  <FeeTable caption="Stripe US payment fees" headers={['Payment type', 'Rate', 'Fee on $100']} rows={typeRows} />
+
+  <h2>How Stripe fees are calculated</h2>
+  <p>Stripe’s fee is <strong>amount × 2.9% + $0.30</strong>, and each extra that applies adds its own percentage of the amount. For example, a $100 payment from a card issued outside the US that also needs currency conversion costs 2.9% + 1.5% + 1% = 5.4% of $100, plus 30¢: <strong>{usd(worst.totalFees)}</strong>, leaving {usd(worst.payout)}.</p>
+
+  <h2>How to make the customer cover Stripe’s fee</h2>
+  <p>To receive an exact amount after fees, charge <strong>(the amount you want + $0.30) ÷ 0.971</strong>. These are the smallest prices that leave you at least the target, for a US card online (the formula can come out a cent higher because of rounding):</p>
+  <FeeTable caption="Price to charge to keep a target amount (US card, online)" headers={['You want to keep', 'Charge', 'Added to cover the fee']} rows={grossRows} />
+  <p>Building the fee into your price is the simplest way to pass it on. Adding a separate card surcharge is a different thing: some states ban or restrict it (Square’s <a href={surchargeUrl} rel="noopener" target="_blank">surcharge guide</a> lists Connecticut, Maine and Massachusetts as banning it), so check the rules before you add one.</p>
+
+  <h2>Stripe ACH fees: the cheaper option for large payments</h2>
+  <p>ACH Direct Debit takes the money straight from the customer’s US bank account. Stripe charges 0.8% and stops at $5, so every payment of $625 or more costs exactly $5.</p>
+  <FeeTable caption="Online card vs ACH Direct Debit on Stripe" headers={['Payment', 'Card fee', 'ACH fee', 'You save with ACH']} rows={achRows} />
+
+  <h2>Stripe fees in person: Terminal and Tap to Pay</h2>
+  <p>In-person card payments through Stripe Terminal cost 2.7% + 5¢, so a $100 sale costs {usd(calcStripe({ amount: 100, method: 'terminal' }).totalFees)}. Cards issued outside the US add 1.5%, and accepting payments with Tap to Pay adds $0.10 per authorization.</p>
+
+  <h2>Stripe payout fees</h2>
+  <p>Standard payouts to your bank are free: Stripe’s <a href={paymentsPricingUrl} rel="noopener" target="_blank">payments pricing page</a> says you can pay out on the standard schedule for free. An Instant Payout costs 1.5% of the amount paid out, with a 50¢ minimum: paying out the {usd(card(100).payout)} left from a $100 sale instantly costs {usd(ipLine)}. Instant Payout pricing differs for Stripe Connect users.</p>
+
+  <h2>Do you get Stripe fees back on a refund?</h2>
+  <p>No. Stripe’s <a href={refundsUrl} rel="noopener" target="_blank">refund documentation</a> says its processing fees from the original payment aren’t returned, and that a refund itself may carry a fee. If you refund a $100 card payment in full, the customer gets $100 back and you’re down at least the {usd(card(100).totalFees)} fee. If a customer disputes a payment with their bank instead, Stripe charges a $15 dispute fee. Responding to the dispute manually costs another $15, which Stripe gives back if you win.</p>
+
+  <h2>Stripe vs PayPal vs Square fees</h2>
+  <p>For online card payments from US customers, Stripe costs the same as Square’s Plus plan and less than Square’s Free plan, PayPal Checkout and PayPal’s standard card payments:</p>
+  <FeeTable caption="Online card payment fees: Stripe vs Square vs PayPal" headers={['Payment', 'Stripe', 'Square (Free plan)', 'Square (Plus plan)', 'PayPal Checkout', 'PayPal card payment']} rows={vsRows} />
+  <p>Two exceptions: PayPal’s Advanced Credit and Debit Card Payments (2.89% + $0.29) is slightly cheaper than Stripe ({usd(calcPaypal({ amount: 100, type: 'advancedCards' }).totalFees)} vs {usd(card(100).totalFees)} on $100), and Square lists payments taken through its API at 2.9% + 30¢, the same as Stripe. For large bank payments, Stripe’s ACH (max $5) and PayPal’s Pay by Bank invoices (1%, max $10) are both much cheaper than any card rate. See the <a href="/guides/paypal-fees/">PayPal fees guide</a> and the <a href="/square-fee-calculator/">Square fee calculator</a> for details.</p>
+
+  <h2>How to lower your Stripe fees</h2>
+  <ul>
+    <li><strong>Offer ACH for invoices over a few hundred dollars.</strong> At $1,000 it saves {usd(card(1000).totalFees - ach(1000).totalFees)} compared with a card.</li>
+    <li><strong>Avoid typing card numbers in by hand</strong>; manual entry adds 0.5%.</li>
+    <li><strong>Charge in US dollars</strong> so payments don’t need currency conversion (+1%).</li>
+    <li><strong>Use standard payouts</strong> unless you need the money today; Instant Payouts cost 1.5%.</li>
+    <li><strong>Avoid very small payments</strong> where the 30¢ is a big share, for example by bundling items.</li>
+    <li><strong>Ask about custom pricing</strong> if you process high volume; Stripe offers custom packages (including volume discounts) for businesses with large payment volumes or unique business models.</li>
+  </ul>
+
+  <h2>Are Stripe fees tax deductible?</h2>
+  <p>IRS guidance says business expenses are generally deductible when they are ordinary and necessary for the business. The IRS pages we checked don’t name payment-processor fees specifically. See <a href="/guides/are-selling-fees-tax-deductible/">are selling fees tax deductible?</a> and ask a tax professional about your situation.</p>
+
+  <h2>How we checked these numbers</h2>
+  <p>Every Stripe rate here comes from Stripe’s US pricing pages, read in their United States version (card rate, payouts, disputes and custom pricing re-read on December 14, 2026), plus Stripe’s refund documentation. The PayPal and Square comparisons use their own official US pricing pages. Every figure in the tables is calculated by the same tested code that runs our <a href="/stripe-fee-calculator/">Stripe fee calculator</a>. Read <a href="/how-we-check-fees/">how we check fees</a>.</p>
+</GuideLayout>

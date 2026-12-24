@@ -1,0 +1,55 @@
+---
+import GuideLayout from '../../layouts/GuideLayout.astro';
+import FeeTable from '../../components/FeeTable.astro';
+import { calcEbay } from '../../calc/ebay';
+import { usd } from '../../calc/core';
+import { checkedOn, sourceUrl, storeSourceUrl } from '../../fees/ebay';
+
+// Every number below is generated at build time by the same tested eBay calculation used on the calculator page.
+const prices = [5, 10, 15, 20, 25, 30, 40, 50, 75, 100, 150, 200, 250, 300, 400, 500, 750, 1000];
+const pctOf = (fee: number, p: number) => `${((fee / p) * 100).toFixed(1)}%`;
+const noTax = prices.map((p) => {
+  const r = calcEbay({ price: p });
+  return [usd(p), usd(r.lines[0].amount), usd(r.lines.find((l) => l.label === 'Per-order fee')?.amount ?? 0), usd(r.totalFees), pctOf(r.totalFees, p), usd(r.payout)];
+});
+const withTax = prices.map((p) => {
+  const a = calcEbay({ price: p, taxRate: 0.07 });
+  const s = calcEbay({ price: p, store: 'basic' });
+  return [usd(p), usd(a.totalFees), usd(a.payout), usd(s.totalFees), usd(s.payout)];
+});
+const r50 = calcEbay({ price: 50 });
+---
+<GuideLayout
+  path="/guides/ebay-fees-by-price/"
+  title="eBay Fees on a $5 to $1,000 Sale (Tables)"
+  description="How much eBay takes on US sales from $5 to $1,000: final value fee, per-order fee, total fees and payout, with and without sales tax or a Store."
+  h1="eBay fees on a $5 to $1,000 sale"
+  crumb="eBay fees by price"
+  published="2026-12-01"
+  updated={checkedOn}
+  sources={[
+    { label: 'eBay: Selling fees', url: sourceUrl },
+    { label: 'eBay: Store selling fees', url: storeSourceUrl },
+  ]}
+  related={['ebay-fee-calculator', 'guides/ebay-fees', 'max-buy-price-calculator', 'guides/platform-fee-comparison', 'guides/ebay-1099-k']}
+>
+  <p class="lead">In the US, eBay takes <strong>13.6%</strong> of the total sale in most categories, plus a <strong>$0.30–$0.40</strong> per-order fee. On a $50 sale with free shipping and no sales tax, that’s <strong>{usd(r50.totalFees)}</strong>, and you receive {usd(r50.payout)}. The tables below show every common price from $5 to $1,000.</p>
+  <p>All numbers come from our tested <a href="/ebay-fee-calculator/">eBay fee calculator</a>, using “most categories” rates checked against eBay’s official fee pages. For a different category, shipping or tax, use the calculator.</p>
+
+  <h2>Fees with free shipping and no sales tax</h2>
+  <FeeTable caption="Most categories, no eBay Store" headers={['Sale price', 'Final value fee (13.6%)', 'Per-order fee', 'Total fees', 'Fees as % of price', 'You receive']} rows={noTax} />
+  <p>Small sales lose a bigger share: on a $5 sale the fixed $0.30 per-order fee alone is 6% of the price.</p>
+
+  <h2>With 7% sales tax, and with a Store</h2>
+  <p>eBay charges its fee on the total amount of the sale, including the sales tax the buyer pays. The first two columns show a buyer who pays 7% tax. The last two show a Basic (or higher) Store subscriber, whose rate for most categories is 12.7% up to $2,500 (no tax).</p>
+  <FeeTable caption="Most categories, free shipping" headers={['Sale price', 'Fees, 7% tax', 'You receive, 7% tax', 'Fees, Store', 'You receive, Store']} rows={withTax} />
+
+  <h2>What these tables leave out</h2>
+  <ul>
+    <li>Shipping you charge adds to the fee base.</li>
+    <li>Promoted Listings, international fees and seller-performance surcharges add more.</li>
+    <li>Categories such as books, trading cards, sneakers and guitars have different rates.</li>
+    <li>Store subscription costs aren’t included.</li>
+  </ul>
+  <p>To find the price you need for a target profit, use reverse mode in the <a href="/ebay-fee-calculator/">eBay fee calculator</a> or try the <a href="/max-buy-price-calculator/">max buy price calculator</a>.</p>
+</GuideLayout>

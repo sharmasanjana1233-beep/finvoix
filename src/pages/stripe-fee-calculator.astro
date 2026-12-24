@@ -1,0 +1,208 @@
+---
+import CalculatorLayout from '../layouts/CalculatorLayout.astro';
+import CalculatorShell from '../components/CalculatorShell.astro';
+import FeeTable from '../components/FeeTable.astro';
+import { calcStripe } from '../calc/stripe';
+import { usd, solvePrice } from '../calc/core';
+import { calcSquare } from '../calc/square';
+import { calcPaypal } from '../calc/paypal';
+import { stripeExtras, stripeManyHtml } from '../client/stripe-extras';
+import { checkedOn, sourceUrl, paymentsPricingUrl, invoicingUrl, subscriptionsUrl, methodsUrl, surchargeUrl } from '../fees/stripe';
+import { initialHtml } from '../lib/page';
+import { TITLE_YEAR } from '../site.config';
+
+const path = '/stripe-fee-calculator/';
+const init = initialHtml(() => calcStripe({ amount: 100 }), false, () => stripeExtras({ amount: 100 }));
+const amounts = [5, 10, 25, 50, 100, 250, 500, 1000, 5000, 10000];
+const rows = amounts.map((a) => [usd(a), usd(calcStripe({ amount: a }).totalFees), usd(calcStripe({ amount: a, international: true }).totalFees), usd(calcStripe({ amount: a, method: 'terminal' }).totalFees), usd(calcStripe({ amount: a, method: 'ach' }).totalFees)]);
+const fee = (i: Parameters<typeof calcStripe>[0]) => usd(calcStripe(i).totalFees);
+const serviceRows = [100, 500, 1000, 5000].map((a) => [usd(a), fee({ amount: a, service: 'invoice' }), fee({ amount: a, method: 'ach', service: 'invoice' }), fee({ amount: a, service: 'subscription' })]);
+const methodRows = [
+  ['US card, Apple Pay, Google Pay or Link', '2.9% + $0.30', usd(calcStripe({ amount: 100 }).totalFees)],
+  ['Cash App Pay or Amazon Pay', '2.9% + $0.30', usd(calcStripe({ amount: 100 }).totalFees)],
+  ['ACH Direct Debit (US bank)', '0.8%, max $5', usd(calcStripe({ amount: 100, method: 'ach' }).totalFees)],
+  ['Klarna', 'from 5.99% + $0.30', 'from $6.29'],
+  ['Affirm or Cash App Afterpay', '6% + $0.30', '$6.30'],
+];
+const chargeFor = (net: number, i: object = {}) => usd(solvePrice((p) => calcStripe({ amount: p, ...i }), net, 'payout')!);
+const chargeRows = [50, 100, 500, 1000, 5000].map((n) => [usd(n), chargeFor(n), chargeFor(n, { international: true }), chargeFor(n, { method: 'ach' })]);
+const faqs = [
+  { q: 'How much is the Stripe fee on $100?', a: `${fee({ amount: 100 })} for a US card online (2.9% + $0.30), so you receive ${usd(calcStripe({ amount: 100 }).payout)}. By ACH bank payment it’s ${fee({ amount: 100, method: 'ach' })}, and in person it’s ${fee({ amount: 100, method: 'terminal' })}.` },
+  { q: 'Does Stripe charge a 3% fee?', a: 'Close to it. The standard US online rate is 2.9% + $0.30, which works out at 3.2% of a $100 payment and 2.93% of $1,000. On a $10 payment it’s 5.9%, because of the fixed $0.30.' },
+  { q: 'How much does Stripe charge per invoice?', a: `Stripe Invoicing costs 0.4% of each paid invoice on the Starter plan or 0.5% on Plus, on top of the payment fee. A $1,000 invoice paid by US card costs ${fee({ amount: 1000, service: 'invoice' })} in total on Starter, or ${fee({ amount: 1000, method: 'ach', service: 'invoice' })} if paid by ACH.` },
+  { q: 'What are Stripe’s fees for subscriptions?', a: `On the pay-as-you-go plan, Stripe Subscriptions costs 0.7% of billing volume plus the payment fee. A $100 subscription payment by US card costs ${fee({ amount: 100, service: 'subscription' })}.` },
+  { q: 'How do I avoid Stripe fees?', a: 'You can’t avoid them completely, but you can lower them: offer ACH bank payments for large amounts, take one payment instead of many small ones, don’t type card numbers in by hand, and use standard payouts, which are free.' },
+  { q: 'Can I pass Stripe fees on to my customers?', a: 'You can build the fee into your price. A separate card surcharge has stricter rules: Stripe’s documentation allows it in the US on credit cards only, up to 3%, and you must follow state law and card network rules.' },
+  { q: 'What does Stripe charge per transaction in the US?', a: 'Stripe’s standard US rate for online domestic cards is 2.9% + 30¢ per successful transaction. Manually entered cards add 0.5%, international cards add 1.5%, and currency conversion adds 1%.' },
+  { q: 'How much is Stripe ACH?', a: 'ACH Direct Debit is 0.8% with a $5.00 cap, so any payment of $625 or more costs $5.' },
+  { q: 'What does Stripe charge in person?', a: 'Stripe Terminal is 2.7% + 5¢ for domestic cards, plus 1.5% for international cards. Tap to Pay adds $0.10 per authorization.' },
+  { q: 'How much are Stripe Instant Payouts?', a: '1.5% of the payout amount, with a minimum fee of 50¢. Standard payouts have no fee on the pricing page. Connect platforms have different payout pricing.' },
+  { q: 'What happens if a customer disputes a charge?', a: 'Stripe charges a $15.00 dispute fee. If you counter the dispute and win, Stripe returns the countering fee. The calculator doesn’t include disputes.' },
+  { q: 'Does Stripe refund its fees when I refund a customer?', a: 'No. Stripe’s refund documentation says its processing fees from the original payment aren’t returned, so refunding a $100 card payment still costs you the original fee. <a href="https://docs.stripe.com/refunds" rel="noopener">Stripe refunds documentation</a>' },
+  { q: 'How much does Stripe charge for international cards?', a: `An extra 1.5% for cards issued outside the US, plus 1% more if the payment needs currency conversion. A $100 payment from an international card costs ${usd(calcStripe({ amount: 100, international: true }).totalFees)}, or ${usd(calcStripe({ amount: 100, international: true, currencyConversion: true }).totalFees)} with conversion.` },
+  { q: 'How much are Stripe fees on $1,000?', a: `${usd(calcStripe({ amount: 1000 }).totalFees)} for a US card online (2.9% + 30¢), leaving ${usd(calcStripe({ amount: 1000 }).payout)}. By ACH Direct Debit it’s ${usd(calcStripe({ amount: 1000, method: 'ach' }).totalFees)}, because the 0.8% fee is capped at $5.` },
+  { q: 'Is Stripe cheaper than Square or PayPal?', a: `For a $100 online card payment: Stripe ${usd(calcStripe({ amount: 100 }).totalFees)}, Square ${usd(calcSquare({ amount: 100, method: 'online' }).totalFees)} on its Free plan, and PayPal Checkout ${usd(calcPaypal({ amount: 100, type: 'checkout' }).totalFees)}.` },
+  { q: 'Does Stripe offer lower rates?', a: 'Stripe’s pricing page also offers custom pricing for large or unusual businesses. This calculator uses the standard published rates.' },
+];
+---
+<CalculatorLayout
+  path={path}
+  title={`Stripe Fee Calculator ${TITLE_YEAR} – Card, ACH & Invoices`}
+  description="Free US Stripe fee calculator: card (2.9% + 30¢), ACH, invoice, subscription and international fees, plus what to charge to get paid in full."
+  h1="Stripe Fee Calculator"
+  crumb="Stripe fee calculator"
+  platform="Stripe"
+  chart="stripe"
+  rate="<p>Stripe charges <strong>2.9% + 30¢</strong> per US online card payment, so a $100 payment costs <strong>$3.20</strong>. ACH bank payments cost 0.8% (max $5). To find what to charge, choose “Price for target”.</p>"
+  checkedOn={checkedOn}
+  sources={[
+    { label: 'Stripe: Pricing (United States)', url: sourceUrl },
+    { label: 'Stripe: Payments pricing', url: paymentsPricingUrl },
+    { label: 'Stripe: Invoicing pricing', url: invoicingUrl },
+    { label: 'Stripe: Subscriptions pricing', url: subscriptionsUrl },
+    { label: 'Stripe: Payment method pricing', url: methodsUrl },
+    { label: 'Stripe Docs: Surcharges', url: surchargeUrl },
+  ]}
+  notes={['Standard US pricing only. Not modelled: custom pricing, monthly subscription plans, Connect, Tax, Klarna and other payment methods, refunds, disputes.']}
+  faqs={faqs}
+  related={['guides/stripe-fees', 'paypal-fee-calculator', 'square-fee-calculator', 'guides/paypal-fees', 'venmo-fee-calculator']}
+  changelog={[{ date: '2026-12-17', text: 'Re-checked against Stripe’s US pricing pages: card, ACH, in-person, payout and dispute fees unchanged. Added invoicing (0.4% or 0.5%) and subscription (0.7%) fees, a calculator for many payments, and what to charge for an exact amount.' }, { date: '2026-12-07', text: 'Re-checked against Stripe’s US pricing page: cards 2.9% + 30¢ (+0.5% manual, +1.5% international, +1% conversion), ACH 0.8% capped at $5, Terminal 2.7% + 5¢, Instant Payouts 1.5% (min 50¢) and $15 dispute fee unchanged.' }, { date: '2026-12-01', text: 'Calculator launched. Rates checked against Stripe’s US pricing page.' }]}
+>
+  <p class="lead" slot="about">Stripe charges <strong>2.9% + 30¢</strong> per successful online card payment in the US. International cards add 1.5%, manual entry 0.5% and currency conversion 1%. ACH is 0.8% (max $5), and in person it’s 2.7% + 5¢. Enter an amount to see your fees.</p>
+
+  <CalculatorShell
+    id="stripe-calc"
+    presets={[
+      { label: '$10 online order', values: { amount: 10, method: 'card', service: 'none', itemCost: 0, international: false, manualEntry: false, currencyConversion: false, tapToPay: false, instantPayout: false } },
+      { label: '$100 international card', values: { amount: 100, method: 'card', service: 'none', itemCost: 0, international: true, manualEntry: false, currencyConversion: false, tapToPay: false, instantPayout: false } },
+      { label: '$1,000 ACH invoice', values: { amount: 1000, method: 'ach', service: 'invoice', itemCost: 0, international: false, manualEntry: false, currencyConversion: false, tapToPay: false, instantPayout: false } },
+    ]}
+    title="Calculate your Stripe fees"
+    priceLabel="Amount to charge"
+    initialHtml={init}
+    fields={[
+      { name: 'amount', label: 'Payment amount', kind: 'money', value: 100, forwardOnly: true },
+      { name: 'method', label: 'Payment method', kind: 'select', value: 'card', options: [
+        { value: 'card', label: 'Online card' },
+        { value: 'terminal', label: 'In person (Terminal)' },
+        { value: 'ach', label: 'ACH Direct Debit' },
+      ] },
+      { name: 'service', label: 'Stripe Invoicing or Subscriptions', kind: 'select', value: 'none', options: [
+        { value: 'none', label: 'Not used' },
+        { value: 'invoice', label: 'Invoicing Starter (+0.4%)' },
+        { value: 'invoicePlus', label: 'Invoicing Plus (+0.5%)' },
+        { value: 'subscription', label: 'Subscriptions (+0.7%)' },
+      ] },
+      { name: 'itemCost', label: 'Your cost (optional)', kind: 'money', value: 0 },
+      { name: 'international', label: 'International card (+1.5%)', kind: 'check', value: false },
+      { name: 'manualEntry', label: 'Manually entered card, online (+0.5%)', kind: 'check', value: false },
+      { name: 'currencyConversion', label: 'Currency conversion, online (+1%)', kind: 'check', value: false },
+      { name: 'tapToPay', label: 'Tap to Pay, in person (+$0.10)', kind: 'check', value: false },
+      { name: 'instantPayout', label: 'Instant Payout (1.5%, min 50¢)', kind: 'check', value: false },
+    ]}
+  />
+
+  <Fragment slot="examples">
+    <h3>$100 online card payment</h3>
+    <p>2.9% × $100 + $0.30 = $3.20. You receive <strong>$96.80</strong>.</p>
+    <h3>$100 from an international card</h3>
+    <p>$3.20 + 1.5% × $100 = $4.70 in fees. With currency conversion it is $5.70.</p>
+    <h3>$1,000 by ACH Direct Debit</h3>
+    <p>0.8% would be $8, but ACH is capped at <strong>$5.00</strong>.</p>
+    <h3>$1,000 invoice paid by card</h3>
+    <p>$29.30 card fee + 0.4% Invoicing Starter fee ($4.00) = <strong>{fee({ amount: 1000, service: 'invoice' })}</strong>.</p>
+  </Fragment>
+
+  <Fragment slot="table">
+    <FeeTable caption="Stripe fees by amount and method" headers={['Amount', 'Online card', 'International card', 'In person', 'ACH']} rows={rows} />
+  </Fragment>
+
+  <Fragment slot="differs">
+    <ul>
+      <li><strong>Card origin</strong> and <strong>currency</strong> add percentage fees.</li>
+      <li><strong>Refunds and disputes</strong>: disputes cost $15. Neither is modelled.</li>
+      <li><strong>Custom or Connect pricing</strong> may differ from the standard rates.</li>
+      <li><strong>Other products</strong> have their own fees. Invoicing and pay-as-you-go Subscriptions are in the calculator; Stripe Tax and others aren’t.</li>
+    </ul>
+  </Fragment>
+
+  <Fragment slot="extra">
+    <section aria-labelledby="formula">
+      <h2 id="formula">How to calculate Stripe fees</h2>
+      <p class="box"><strong>Stripe fee</strong> = amount × 2.9% + $0.30. <strong>What to charge</strong> = (amount you want + $0.30) ÷ 0.971. Both are for a US card online.</p>
+      <p>To receive an exact amount after fees, charge:</p>
+      <FeeTable caption="What to charge to receive an exact amount" headers={['You want', 'US card', 'International card', 'ACH']} rows={chargeRows} />
+      <p>In the calculator, choose “Price for target” to work this out for any amount.</p>
+    </section>
+
+    <section class="calc" id="many" aria-labelledby="many-title">
+      <h2 id="many-title">Monthly sales and payment plan fees</h2>
+      <p>Stripe charges $0.30 on every card payment, so many small payments cost more than one large one. Enter your monthly sales, or a total you’re splitting into installments.</p>
+      <div class="calc-layout">
+        <form class="calc-inputs" id="many-form" novalidate>
+          <div class="calc-grid">
+            <div class="field">
+              <label for="many-total">Total amount</label>
+              <div class="prefix"><span>$</span><input id="many-total" name="total" type="number" inputmode="decimal" min="0" step="0.01" value="10000" /></div>
+            </div>
+            <div class="field">
+              <label for="many-count">Number of payments</label>
+              <input id="many-count" name="count" type="number" inputmode="numeric" min="1" step="1" value="200" />
+            </div>
+            <div class="field full">
+              <label for="many-mode">How customers pay</label>
+              <select id="many-mode" name="mode">
+                <option value="card" selected>US card, online</option>
+                <option value="subscription">US card, Stripe Subscriptions (+0.7%)</option>
+                <option value="ach">ACH Direct Debit</option>
+              </select>
+            </div>
+          </div>
+          <noscript><p class="muted">Turn on JavaScript to check your own numbers.</p></noscript>
+        </form>
+        <div class="box move-result" id="many-result" aria-live="polite" set:html={stripeManyHtml(10000, 200, 'card')} />
+      </div>
+      <p class="muted">Assumes equal payments. Real totals can differ slightly because each fee is rounded separately.</p>
+    </section>
+
+    <section aria-labelledby="invoice">
+      <h2 id="invoice">Stripe invoice and subscription fees</h2>
+      <p>If you bill through Stripe, you pay a second fee on top of the payment fee: <strong>0.4%</strong> per paid invoice on Invoicing Starter (0.5% on Plus), or <strong>0.7%</strong> for pay-as-you-go Subscriptions.</p>
+      <FeeTable caption="Total Stripe fees when you use Invoicing Starter or Subscriptions" headers={['Amount', 'Invoice, card', 'Invoice, ACH', 'Subscription, card']} rows={serviceRows} />
+    </section>
+
+    <section aria-labelledby="methods">
+      <h2 id="methods">Stripe fees by payment method</h2>
+      <p>Apple Pay and Google Pay cost the same as a card. “Buy now, pay later” costs about twice as much:</p>
+      <FeeTable caption="Stripe US fees by payment method" headers={['Payment method', 'Rate', 'Fee on $100']} rows={methodRows} />
+      <p>For refunds, disputes and ways to pay less, read our <a href="/guides/stripe-fees/">guide to Stripe fees</a>. To compare, try the <a href="/paypal-fee-calculator/">PayPal</a> and <a href="/square-fee-calculator/">Square</a> fee calculators.</p>
+    </section>
+  </Fragment>
+</CalculatorLayout>
+
+<script>
+  import { mountCalculator } from '../client/calc-ui';
+  import { calcStripe, type StripeInput, type StripeMethod, type StripeService, type ManyMode } from '../calc/stripe';
+  import { stripeExtras, stripeManyHtml } from '../client/stripe-extras';
+  const form = document.getElementById('many-form') as HTMLFormElement | null;
+  const out = document.getElementById('many-result');
+  if (form && out) {
+    const val = (n: string) => (form.elements.namedItem(n) as HTMLInputElement | HTMLSelectElement).value;
+    const run = () => { out.innerHTML = stripeManyHtml(Number(val('total')) || 0, Number(val('count')) || 0, val('mode') as ManyMode); };
+    form.addEventListener('input', run);
+    form.addEventListener('submit', (e) => { e.preventDefault(); run(); });
+    // The sticky "You keep" bar belongs to the main calculator, so hide it beside this one.
+    const bar = document.querySelector<HTMLElement>('#stripe-calc .keep-bar');
+    const section = document.getElementById('many');
+    if (bar && section && 'IntersectionObserver' in window) {
+      new IntersectionObserver((es) => { for (const e of es) bar.style.visibility = e.isIntersecting ? 'hidden' : ''; }).observe(section);
+    }
+  }
+  const read = (v: Record<string, number | string | boolean>): StripeInput => ({ amount: Number(v.amount), method: v.method as StripeMethod, service: v.service as StripeService, international: Boolean(v.international), manualEntry: Boolean(v.manualEntry), currencyConversion: Boolean(v.currencyConversion), tapToPay: Boolean(v.tapToPay), instantPayout: Boolean(v.instantPayout), itemCost: Number(v.itemCost) });
+  mountCalculator('stripe-calc', {
+    priceField: 'amount',
+    priceLabel: 'Amount to charge',
+    compute: (v) => calcStripe(read(v)),
+    extras: (v) => stripeExtras(read(v)),
+  });
+</script>

@@ -1,0 +1,43 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { ENTRIES, href } from '../data/calculators';
+import { SITE_NAME } from '../site.config';
+
+const calcs = ENTRIES.filter((e) => e.kind === 'calculator');
+const guides = ENTRIES.filter((e) => e.kind === 'guide' && e.status === 'live');
+const liveCalcs = calcs.filter((e) => e.status === 'live');
+const pending = calcs.filter((e) => e.status !== 'live');
+---
+<BaseLayout
+  title={`US Seller Fee Calculators: eBay, Etsy, PayPal | ${SITE_NAME}`}
+  description="Free fee and profit calculators for US online sellers. Each rate is checked against the platform's official fee page, with the date shown."
+  path="/"
+>
+  <h1>Fee and profit calculators for US online sellers</h1>
+  <p class="lead">Free calculators for US sellers that show what each platform takes from your sale and what you actually keep after fees, item cost and shipping. Every rate comes from the platform’s official fee page, and each calculator shows the date we last checked it.</p>
+
+  <h2>Calculators</h2>
+  <ul class="cards">
+    {liveCalcs.map((c) => <li><a href={href(c.slug)}>{c.name}</a><br /><span class="muted">{c.blurb}</span></li>)}
+  </ul>
+
+  {guides.length > 0 && (
+    <>
+      <h2 id="guides">Guides</h2>
+      <ul class="cards">
+        {guides.map((g) => <li><a href={href(g.slug)}>{g.name}</a><br /><span class="muted">{g.blurb}</span></li>)}
+      </ul>
+    </>
+  )}
+
+  {pending.length > 0 && (
+    <>
+      <h2>Not available yet</h2>
+      <p class="muted">We only publish a calculator once we can confirm its rates on the platform’s official fee page. These are waiting for that check:</p>
+      <ul class="muted">{pending.map((c) => <li>{c.name.replace(' Calculator', '')}</li>)}</ul>
+    </>
+  )}
+
+  <h2>How these calculators work</h2>
+  <p>Enter your sale price, the shipping you charge, your item cost and your label cost. You get each fee line, your payout, your profit, margin and ROI. Switch to reverse mode to find the price you need for a target profit. When something depends on the buyer, such as sales tax, we show a range instead of guessing. Read <a href="/how-we-check-fees/">how we check fees</a>.</p>
+</BaseLayout>

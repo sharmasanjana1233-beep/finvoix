@@ -1,0 +1,174 @@
+---
+// Shared calculator UI: presets, mode switch, fields (chips for <= 8 options), result card,
+// and a mobile sticky "You keep" bar. Layout only — each page's own <script> computes results
+// with the tested calc functions via mountCalculator(id, ...).
+import { DEFAULT_TAX_RANGE } from '../site.config';
+
+export interface Field {
+  name: string;
+  label: string;
+  kind: 'money' | 'percent' | 'number' | 'select' | 'check';
+  value: number | string | boolean;
+  options?: { value: string; label: string }[];
+  help?: string;
+  forwardOnly?: boolean; // hidden in reverse mode (e.g. the price being solved for)
+  step?: string;
+}
+export interface Preset {
+  label: string;
+  values: Record<string, number | string | boolean>;
+}
+interface Props {
+  id: string;
+  title: string;
+  fields: Field[];
+  reverse?: boolean;
+  taxRange?: boolean;
+  initialHtml: string;
+  priceLabel?: string;
+  presets?: Preset[];
+}
+const { id, title, fields, reverse = true, taxRange = false, initialHtml, priceLabel = 'Sale price', presets = [] } = Astro.props;
+const fid = (n: string) => `${id}-${n}`;
+const MAX_CHIPS = 8;
+const isChips = (f: Field) => f.kind === 'select' && (f.options?.length ?? 0) <= MAX_CHIPS;
+const initialKeep = (initialHtml.match(/data-keep>([^<]*)</) || [])[1] ?? '';
+---
+<section class="calc" id={id} data-mode="forward" aria-labelledby={fid('title')}>
+  <div class="calc-layout">
+    <div class="calc-inputs">
+      <h2 id={fid('title')} class="calc-title">{title}</h2>
+      {presets.length > 0 && (
+        <div class="presets" role="group" aria-label="Example sales">
+          <span class="presets-label">Try:</span>
+          {presets.map((p) => (
+            <button type="button" class="btn" data-preset={JSON.stringify({ mode: 'forward', ...p.values })}>{p.label}</button>
+          ))}
+        </div>
+      )}
+      <form novalidate>
+        {reverse && (
+          <fieldset class="segmented">
+            <legend class="sr-only">Mode</legend>
+            <label><input type="radio" name="mode" value="forward" checked />Fees from price</label>
+            <label><input type="radio" name="mode" value="reverse" />Price for target</label>
+          </fieldset>
+        )}
+        <div class="calc-grid">
+          {reverse && (
+            <fieldset class="field chips-field reverse-only">
+              <legend>Target</legend>
+              <div class="chips">
+                <label class="chip"><input type="radio" name="targetMetric" value="profit" checked /><span>Profit after costs</span></label>
+                <label class="chip"><input type="radio" name="targetMetric" value="payout" /><span>Payout (you receive)</span></label>
+              </div>
+            </fieldset>
+          )}
+          {reverse && (
+            <div class="field reverse-only">
+              <label for={fid('target')}>Target amount</label>
+              <div class="prefix"><span>$</span><input id={fid('target')} name="target" type="number" inputmode="decimal" min="0" step="0.01" value="20" /></div>
+            </div>
+          )}
+          {fields.map((f) =>
+            isChips(f) ? (
+              <fieldset class={`field chips-field${f.forwardOnly ? ' forward-only' : ''}`}>
+                <legend>{f.label}</legend>
+                <div class="chips">
+                  {f.options!.map((o) => (
+                    <label class="chip"><input type="radio" name={f.name} value={o.value} checked={o.value === f.value} /><span>{o.label}</span></label>
+                  ))}
+                </div>
+                {f.help && <span class="help">{f.help}</span>}
+              </fieldset>
+            ) : (
+              <div class={`field${f.kind === 'check' ? ' check' : ''}${f.kind === 'select' ? ' full' : ''}${f.forwardOnly ? ' forward-only' : ''}`}>
+                {f.kind === 'check' ? (
+                  <label><input type="checkbox" name={f.name} id={fid(f.name)} checked={Boolean(f.value)} /> {f.label}</label>
+                ) : (
+                  <label for={fid(f.name)}>{f.label}</label>
+                )}
+                {f.kind === 'select' && (
+                  <select id={fid(f.name)} name={f.name}>
+                    {f.options!.map((o) => <option value={o.value} selected={o.value === f.value}>{o.label}</option>)}
+                  </select>
+                )}
+                {f.kind === 'money' && (
+                  <div class="prefix"><span>$</span><input id={fid(f.name)} name={f.name} type="number" inputmode="decimal" min="0" step={f.step ?? '0.01'} value={String(f.value)} /></div>
+                )}
+                {(f.kind === 'percent' || f.kind === 'number') && (
+                  <input id={fid(f.name)} name={f.name} type="number" inputmode="decimal" min="0" step={f.step ?? (f.kind === 'percent' ? '0.01' : '1')} value={String(f.value)} />
+                )}
+                {f.help && <span class="help">{f.help}</span>}
+              </div>
+            ),
+          )}
+          {taxRange && (
+            <div class="field">
+              <label for={fid('taxMin')}>Buyer sales tax, lowest (%)</label>
+              <input id={fid('taxMin')} name="taxMin" type="number" inputmode="decimal" min="0" step="0.01" value={DEFAULT_TAX_RANGE.min} />
+              <span class="help">The buyer’s state decides this, so we show a range.</span>
+            </div>
+          )}
+          {taxRange && (
+            <div class="field">
+              <label for={fid('taxMax')}>Buyer sales tax, highest (%)</label>
+              <input id={fid('taxMax')} name="taxMax" type="number" inputmode="decimal" min="0" step="0.01" value={DEFAULT_TAX_RANGE.max} />
+              <span class="help">Set both to the same rate if you know it.</span>
+            </div>
+          )}
+        </div>
+        <div class="copy-row">
+          <button type="button" class="btn" data-copy-link>Copy link to these numbers</button>
+          <span class="help" data-copy-status role="status"></span>
+        </div>
+        <noscript><p class="muted">Turn on JavaScript for live results. The result shows the default inputs.</p></noscript>
+      </form>
+    </div>
+    <aside class="calc-result" aria-label="Result">
+      <div class="result" id={fid('result')} aria-live="polite" set:html={initialHtml} />
+    </aside>
+  </div>
+  <a class="keep-bar" href={`#${fid('result')}`}>
+    <span class="kb-main"><span class="kb-label">You keep</span> <span class="kb-num" data-keep-bar>{initialKeep}</span></span>
+    <span class="kb-go">Details ↓</span>
+  </a>
+</section>
+
+<script>
+  // Presets + mobile sticky bar, for every calculator on the page. Display behaviour only.
+  for (const root of Array.from(document.querySelectorAll<HTMLElement>('section.calc'))) {
+    const form = root.querySelector('form')!;
+    const result = root.querySelector<HTMLElement>('.result')!;
+    const bar = root.querySelector<HTMLElement>('.keep-bar');
+    const barNum = root.querySelector<HTMLElement>('[data-keep-bar]');
+
+    root.querySelectorAll<HTMLButtonElement>('[data-preset]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const values = JSON.parse(btn.dataset.preset || '{}') as Record<string, string | number | boolean>;
+        for (const [name, value] of Object.entries(values)) {
+          const el = form.elements.namedItem(name);
+          if (!el) continue;
+          if (el instanceof RadioNodeList) el.value = String(value);
+          else if (el instanceof HTMLInputElement && el.type === 'checkbox') el.checked = Boolean(value);
+          else (el as HTMLInputElement | HTMLSelectElement).value = String(value);
+        }
+        form.dispatchEvent(new Event('input', { bubbles: true }));
+      });
+    });
+
+    if (bar && barNum) {
+      const sync = () => {
+        const keep = result.querySelector('[data-keep]');
+        barNum.textContent = keep ? keep.textContent : '—';
+      };
+      new MutationObserver(sync).observe(result, { childList: true, subtree: true });
+      sync();
+      if ('IntersectionObserver' in window) {
+        new IntersectionObserver((entries) => {
+          for (const e of entries) bar.classList.toggle('hidden', e.isIntersecting);
+        }, { threshold: 0.25 }).observe(result);
+      }
+    }
+  }
+</script>

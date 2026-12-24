@@ -1,0 +1,290 @@
+{
+    "audit_date":  "2026-12-14",
+    "site":  "https://finvoix.com",
+    "scope":  "src/pages/guides (scored from built dist HTML)",
+    "average_score":  72.9,
+    "orphans":  0,
+    "dead_ends":  0,
+    "broken_internal_links":  0,
+    "posts":  [
+                  {
+                      "post":  "are-selling-fees-tax-deductible.html",
+                      "score":  79,
+                      "rating":  "Acceptable",
+                      "categories":  {
+                                         "content_quality":  25,
+                                         "seo_optimization":  23,
+                                         "eeat_signals":  10,
+                                         "technical_elements":  10,
+                                         "ai_citation_readiness":  11
+                                     },
+                      "issues":  [
+                                     {
+                                         "category":  "eeat",
+                                         "severity":  "high",
+                                         "issue":  "No author attribution in frontmatter"
+                                     },
+                                     {
+                                         "category":  "content",
+                                         "severity":  "low",
+                                         "issue":  "2 sentences over 40 words - consider splitting"
+                                     }
+                                 ]
+                  },
+                  {
+                      "post":  "ebay-fees.html",
+                      "score":  78,
+                      "rating":  "Acceptable",
+                      "categories":  {
+                                         "content_quality":  24,
+                                         "seo_optimization":  22,
+                                         "eeat_signals":  8,
+                                         "technical_elements":  14,
+                                         "ai_citation_readiness":  10
+                                     },
+                      "issues":  [
+                                     {
+                                         "category":  "eeat",
+                                         "severity":  "high",
+                                         "issue":  "No author attribution in frontmatter"
+                                     },
+                                     {
+                                         "category":  "content",
+                                         "severity":  "low",
+                                         "issue":  "3 sentences over 40 words - consider splitting"
+                                     },
+                                     {
+                                         "category":  "ai_citation",
+                                         "severity":  "low",
+                                         "issue":  "No entity definitions found - use **term** is/are patterns"
+                                     }
+                                 ]
+                  },
+                  {
+                      "post":  "stripe-fees.html",
+                      "score":  78,
+                      "rating":  "Acceptable",
+                      "categories":  {
+                                         "content_quality":  24,
+                                         "seo_optimization":  22,
+                                         "eeat_signals":  8,
+                                         "technical_elements":  14,
+                                         "ai_citation_readiness":  10
+                                     },
+                      "issues":  [
+                                     {
+                                         "category":  "eeat",
+                                         "severity":  "high",
+                                         "issue":  "No author attribution in frontmatter"
+                                     },
+                                     {
+                                         "category":  "content",
+                                         "severity":  "low",
+                                         "issue":  "4 sentences over 40 words - consider splitting"
+                                     },
+                                     {
+                                         "category":  "ai_citation",
+                                         "severity":  "low",
+                                         "issue":  "No entity definitions found - use **term** is/are patterns"
+                                     }
+                                 ]
+                  },
+                  {
+                      "post":  "ebay-fees-by-price.html",
+                      "score":  74,
+                      "rating":  "Acceptable",
+                      "categories":  {
+                                         "content_quality":  25,
+                                         "seo_optimization":  22,
+                                         "eeat_signals":  7,
+                                         "technical_elements":  11,
+                                         "ai_citation_readiness":  9
+                                     },
+                      "issues":  [
+                                     {
+                                         "category":  "eeat",
+                                         "severity":  "high",
+                                         "issue":  "No author attribution in frontmatter"
+                                     },
+                                     {
+                                         "category":  "content",
+                                         "severity":  "low",
+                                         "issue":  "1 sentences over 40 words - consider splitting"
+                                     },
+                                     {
+                                         "category":  "ai_citation",
+                                         "severity":  "low",
+                                         "issue":  "No entity definitions found - use **term** is/are patterns"
+                                     }
+                                 ]
+                  },
+                  {
+                      "post":  "paypal-fees.html",
+                      "score":  73,
+                      "rating":  "Acceptable",
+                      "categories":  {
+                                         "content_quality":  18,
+                                         "seo_optimization":  23,
+                                         "eeat_signals":  10,
+                                         "technical_elements":  14,
+                                         "ai_citation_readiness":  8
+                                     },
+                      "issues":  [
+                                     {
+                                         "category":  "eeat",
+                                         "severity":  "high",
+                                         "issue":  "No author attribution in frontmatter"
+                                     },
+                                     {
+                                         "category":  "content",
+                                         "severity":  "medium",
+                                         "issue":  "No differentiated evidence or analysis found - add original data, a sourced synthesis, a case example, or a clearly labeled unique insight"
+                                     },
+                                     {
+                                         "category":  "content",
+                                         "severity":  "low",
+                                         "issue":  "Reader utility is limited - add a relevant example, summary, table, or decision aid when useful"
+                                     },
+                                     {
+                                         "category":  "content",
+                                         "severity":  "low",
+                                         "issue":  "1 sentences over 40 words - consider splitting"
+                                     },
+                                     {
+                                         "category":  "ai_citation",
+                                         "severity":  "low",
+                                         "issue":  "No entity definitions found - use **term** is/are patterns"
+                                     }
+                                 ]
+                  },
+                  {
+                      "post":  "ebay-1099-k.html",
+                      "score":  71,
+                      "rating":  "Acceptable",
+                      "categories":  {
+                                         "content_quality":  20,
+                                         "seo_optimization":  23,
+                                         "eeat_signals":  11,
+                                         "technical_elements":  10,
+                                         "ai_citation_readiness":  7
+                                     },
+                      "issues":  [
+                                     {
+                                         "category":  "eeat",
+                                         "severity":  "high",
+                                         "issue":  "No author attribution in frontmatter"
+                                     },
+                                     {
+                                         "category":  "content",
+                                         "severity":  "medium",
+                                         "issue":  "No differentiated evidence or analysis found - add original data, a sourced synthesis, a case example, or a clearly labeled unique insight"
+                                     },
+                                     {
+                                         "category":  "content",
+                                         "severity":  "low",
+                                         "issue":  "Reader utility is limited - add a relevant example, summary, table, or decision aid when useful"
+                                     },
+                                     {
+                                         "category":  "content",
+                                         "severity":  "low",
+                                         "issue":  "2 sentences over 40 words - consider splitting"
+                                     },
+                                     {
+                                         "category":  "ai_citation",
+                                         "severity":  "low",
+                                         "issue":  "No entity definitions found - use **term** is/are patterns"
+                                     }
+                                 ]
+                  },
+                  {
+                      "post":  "platform-fee-comparison.html",
+                      "score":  57,
+                      "rating":  "Rewrite",
+                      "categories":  {
+                                         "content_quality":  16,
+                                         "seo_optimization":  21,
+                                         "eeat_signals":  4,
+                                         "technical_elements":  11,
+                                         "ai_citation_readiness":  5
+                                     },
+                      "issues":  [
+                                     {
+                                         "category":  "eeat",
+                                         "severity":  "high",
+                                         "issue":  "No author attribution in frontmatter"
+                                     },
+                                     {
+                                         "category":  "eeat",
+                                         "severity":  "high",
+                                         "issue":  "No source citations - add inline citations to credible sources"
+                                     },
+                                     {
+                                         "category":  "content",
+                                         "severity":  "medium",
+                                         "issue":  "No differentiated evidence or analysis found - add original data, a sourced synthesis, a case example, or a clearly labeled unique insight"
+                                     },
+                                     {
+                                         "category":  "eeat",
+                                         "severity":  "medium",
+                                         "issue":  "Evidence basis is unclear - add verifiable sources, transparent methodology, or clearly supported original material"
+                                     },
+                                     {
+                                         "category":  "ai_citation",
+                                         "severity":  "medium",
+                                         "issue":  "No evidence-backed sections found - support reusable claims with clear sources or transparent original evidence"
+                                     },
+                                     {
+                                         "category":  "content",
+                                         "severity":  "low",
+                                         "issue":  "Reader utility is limited - add a relevant example, summary, table, or decision aid when useful"
+                                     },
+                                     {
+                                         "category":  "content",
+                                         "severity":  "low",
+                                         "issue":  "2 sentences over 40 words - consider splitting"
+                                     },
+                                     {
+                                         "category":  "ai_citation",
+                                         "severity":  "low",
+                                         "issue":  "No entity definitions found - use **term** is/are patterns"
+                                     }
+                                 ]
+                  }
+              ],
+    "sitewide":  [
+                     "Article datePublished missing on all 7 guides",
+                     "Article author is @id only; no meta author tag"
+                 ],
+    "cannibalization":  [
+                            {
+                                "keyword":  "ebay fees",
+                                "pages":  [
+                                              "/guides/ebay-fees/",
+                                              "/guides/ebay-fees-by-price/",
+                                              "/ebay-fee-calculator/"
+                                          ],
+                                "action":  "Differentiate"
+                            },
+                            {
+                                "keyword":  "how much does ebay take from a $100 sale",
+                                "pages":  [
+                                              "/ebay-fee-calculator/",
+                                              "/guides/ebay-fees/"
+                                          ],
+                                "action":  "Differentiate"
+                            },
+                            {
+                                "keyword":  "how much are stripe fees on $1,000",
+                                "pages":  [
+                                              "/stripe-fee-calculator/",
+                                              "/guides/stripe-fees/"
+                                          ],
+                                "action":  "Differentiate"
+                            }
+                        ],
+    "not_checked":  [
+                        "GSC per-guide queries: too little data",
+                        "CWV field data: pages too new",
+                        "Stripe guide live check: not deployed"
+                    ]
+}

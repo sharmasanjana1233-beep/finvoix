@@ -1,0 +1,145 @@
+---
+// PayPal fees explained: informational hub for "paypal fees" + "paypal fees goods and services"
+// (keyword map: docs/article-keyword-map.md §2; competitor gaps: docs/content-gaps.md; PAA pulled 2026-12-11).
+// Rates come from src/fees/paypal.ts and src/fees/venmo.ts (official pages, docs/fee-sources.md);
+// every dollar figure is computed at build time by the tested calcPaypal / calcVenmo functions.
+import GuideLayout from '../../layouts/GuideLayout.astro';
+import FeeTable from '../../components/FeeTable.astro';
+import FeeChart from '../../components/FeeChart.astro';
+import { calcPaypal } from '../../calc/paypal';
+import { calcVenmo } from '../../calc/venmo';
+import { usd, pct, solvePrice } from '../../calc/core';
+import { checkedOn, sourceUrl, consumerSourceUrl, types } from '../../fees/paypal';
+import { sourceUrl as venmoSourceUrl } from '../../fees/venmo';
+import { TITLE_YEAR } from '../../site.config';
+
+const irsUrl = 'https://www.irs.gov/businesses/understanding-your-form-1099-k';
+const gs = (a: number) => calcPaypal({ amount: a, type: 'goodsServices' });
+const co = (a: number) => calcPaypal({ amount: a, type: 'checkout' });
+const card = (a: number) => calcPaypal({ amount: a, type: 'cards' });
+const later = (a: number) => calcPaypal({ amount: a, type: 'payLater' });
+const bank = (a: number) => calcPaypal({ amount: a, type: 'invoiceBank' });
+const rateText = (t: { rate: number; fixed: number; cap?: number }) => `${pct(t.rate)}${t.fixed ? ` + $${t.fixed.toFixed(2)}` : ''}${t.cap ? ` (max $${t.cap})` : ''}`;
+
+const typeRows = Object.entries(types).map(([id, t]) => [t.label, rateText(t), usd(calcPaypal({ amount: 100, type: id }).totalFees)]);
+const amountRows = [10, 50, 100, 500, 1000, 2500, 3000].map((a) => [usd(a), usd(gs(a).totalFees), usd(co(a).totalFees), usd(card(a).totalFees), usd(gs(a).payout)]);
+const invoiceRows = [100, 500, 1000, 2500].map((a) => [usd(a), usd(co(a).totalFees), usd(card(a).totalFees), usd(later(a).totalFees), usd(bank(a).totalFees)]);
+const need = (type: string, net: number) => solvePrice((p) => calcPaypal({ amount: p, type }), net, 'payout')!;
+const reverseRows = [50, 100, 500, 1000].map((n) => [usd(n), usd(need('goodsServices', n)), usd(need('checkout', n)), usd(need('invoiceBank', n))]);
+const v100 = calcVenmo({ amount: 100 });
+const vBiz100 = calcVenmo({ amount: 100, type: 'business' });
+const intl100 = calcPaypal({ amount: 100, type: 'goodsServices', international: true });
+
+const faqs = [
+  { q: 'Is there a charge for using PayPal Goods and Services?', a: `Yes, for the person receiving the money. PayPal’s US fee page lists 2.99% for Send/Receive Money for Goods and Services, with no fixed fee. A $100 payment costs the seller ${usd(gs(100).totalFees)}, leaving ${usd(gs(100).payout)}.` },
+  { q: 'How much does PayPal charge for a $100 purchase?', a: `It depends on how you’re paid: ${usd(gs(100).totalFees)} for goods and services, ${usd(co(100).totalFees)} through PayPal Checkout (3.49% + $0.49), ${usd(card(100).totalFees)} for a standard card payment (2.99% + $0.49) and ${usd(later(100).totalFees)} with Pay Later.` },
+  { q: 'How much does PayPal take out of $1,000?', a: `${usd(gs(1000).totalFees)} for a goods and services payment, or ${usd(co(1000).totalFees)} through PayPal Checkout. An invoice paid by bank costs ${usd(bank(1000).totalFees)}: 1% is $10, which is also the most a bank payment ever costs.` },
+  { q: 'How much is the PayPal fee on $2,500 or $3,000?', a: `For goods and services: ${usd(gs(2500).totalFees)} on $2,500 and ${usd(gs(3000).totalFees)} on $3,000. Through PayPal Checkout: ${usd(co(2500).totalFees)} and ${usd(co(3000).totalFees)}. There is no maximum fee on these payment types.` },
+  { q: 'How do I avoid the 3% fee on PayPal?', a: 'The “3% fee” is usually either the 2.90% + $0.30 card fee for sending a personal payment, or the 2.99% goods and services fee a seller pays. To avoid the first, send personal payments from your PayPal balance or bank, which is free. To lower the second on large invoices, ask the customer to use Pay by Bank: 1% capped at $10.' },
+  { q: 'Why is PayPal charging me a fee to receive money?', a: 'Because the payment was sent as a goods and services or other commercial payment, and PayPal charges the receiver for those. PayPal’s consumer fee page lists no fee for receiving a personal payment from friends and family when no currency conversion is involved.' },
+  { q: 'Do I get PayPal fees back if I refund a buyer?', a: `No. PayPal’s US fee page says the fees you paid to receive a payment are not returned when you refund it. Refunding a $100 goods and services payment in full costs you the ${usd(gs(100).totalFees)} fee.` },
+];
+---
+<GuideLayout
+  path="/guides/paypal-fees/"
+  title={`PayPal Fees ${TITLE_YEAR}: Goods and Services & US Rates`}
+  description="PayPal charges 2.99% for goods and services and 3.49% + $0.49 for PayPal Checkout in the US. See the main PayPal fees, who pays them and worked examples."
+  h1="PayPal fees explained: goods and services and US rates"
+  crumb="PayPal fees"
+  published="2026-12-11"
+  updated={checkedOn}
+  sources={[
+    { label: 'PayPal: Merchant and business fees (US)', url: sourceUrl },
+    { label: 'PayPal: Consumer fees (US)', url: consumerSourceUrl },
+    { label: 'Venmo: Our fees', url: venmoSourceUrl },
+    { label: 'IRS: Understanding your Form 1099-K', url: irsUrl },
+  ]}
+  related={['paypal-fee-calculator', 'venmo-fee-calculator', 'guides/stripe-fees', 'guides/are-selling-fees-tax-deductible', 'guides/ebay-1099-k']}
+  faqs={faqs}
+>
+  <p class="lead"><strong>PayPal fees</strong> in the US depend on how you’re paid. A <strong>goods and services</strong> payment costs the seller <strong>2.99%</strong>, so receiving $100 costs {usd(gs(100).totalFees)}. Payments through <strong>PayPal Checkout</strong> cost <strong>3.49% + $0.49</strong> ({usd(co(100).totalFees)} on $100). Personal payments to friends and family from a PayPal balance or bank are free.</p>
+  <p>For your exact amount, use the <a href="/paypal-fee-calculator/">PayPal fee calculator</a>. It runs on the same rates as this guide.</p>
+  <FeeChart slug="paypal" />
+
+  <div class="box">
+    <p><strong>Key points</strong></p>
+    <ul>
+      <li>Goods and services: <strong>2.99%</strong>, no fixed fee, paid by the person receiving the money.</li>
+      <li>PayPal Checkout (and Pay with Venmo): <strong>3.49% + $0.49</strong>. Card payments: 2.99% + $0.49. Pay Later: 4.99% + $0.49.</li>
+      <li>Invoices cost the same as the way the customer pays. Pay by Bank is 1% with a $10 cap.</li>
+      <li>Payments from buyers outside the US cost you an extra <strong>1.50%</strong>. Instant transfers cost extra; standard transfers to your bank are free.</li>
+      <li>PayPal keeps its fee when you refund a payment.</li>
+    </ul>
+  </div>
+
+  <h2>PayPal fees for goods and services</h2>
+  <p>When someone pays you for an item or a service with PayPal’s “goods and services” option, PayPal takes <strong>2.99% of the amount</strong>. Its US fee page shows no fixed fee for this payment type, so the fee is the same percentage on $5 or $5,000. The buyer pays the price you asked; the fee comes out of what you receive.</p>
+  <FeeTable caption="What PayPal takes at common amounts (US buyer)" headers={['Amount received', 'Goods & services (2.99%)', 'PayPal Checkout (3.49% + $0.49)', 'Card (2.99% + $0.49)', 'You keep (goods & services)']} rows={amountRows} />
+  <p>Goods and services is the cheapest of the three at every amount because it has no $0.49 fixed fee. The gap matters most on small payments: on $10 the fixed fee alone is almost 5%.</p>
+
+  <h2>PayPal fees in the US by payment type</h2>
+  <p>These are PayPal’s main US rates for receiving payments, with the fee on a $100 payment worked out for each. PayPal also lists separate chargeback, dispute and currency conversion fees, which aren’t included here.</p>
+  <FeeTable caption="PayPal US rates for receiving payments" headers={['Payment type', 'Rate', 'Fee on $100']} rows={typeRows} />
+  <p>Other PayPal fees: payments from buyers outside the US cost an extra <strong>1.50%</strong> (a $100 goods and services payment then costs {usd(intl100.totalFees)}). Moving money to your bank is free with a standard transfer, from both personal and business accounts. An instant transfer costs 1.50% (minimum $0.50) from a business account and 1.75% (minimum $0.25, maximum $25) from a personal account.</p>
+
+  <h2>Who pays the PayPal fee?</h2>
+  <p>The person receiving a goods and services or business payment pays the PayPal fee. The buyer pays nothing extra for a purchase. A sender pays only when they fund a personal payment with a card.</p>
+  <FeeTable
+    caption="Who pays which PayPal fee"
+    headers={['Situation', 'Who pays', 'Fee']}
+    rows={[
+      ['Goods and services payment', 'The person receiving the money (seller)', '2.99%'],
+      ['PayPal Checkout, card, Pay Later or invoice payment', 'The business receiving the money', 'Rate for that payment type'],
+      ['Personal payment from PayPal balance or bank', 'Nobody', 'Free'],
+      ['Personal payment funded by a credit or debit card', 'The person sending the money', '2.90% + $0.30'],
+      ['Buyer outside the US', 'The person receiving the money', '+1.50%'],
+      ['Instant transfer to your bank or card', 'You, the account holder', '1.50% (business) or 1.75% (personal)'],
+    ]}
+  />
+
+  <h2>Personal vs business PayPal account fees</h2>
+  <p>PayPal’s US fee pages list one goods and services rate, 2.99%. The consumer page sends sellers to the merchant page for selling rates, so the same table applies when you sell from a personal account. What changes the fee is <em>how</em> you’re paid: goods and services, Checkout, card, Pay Later or invoice. One difference the pages do show is the instant transfer fee: 1.50% with a $0.50 minimum from a business account, and 1.75% (minimum $0.25, maximum $25) from a personal account.</p>
+
+  <h2>PayPal invoice fees</h2>
+  <p>Invoices have no fee of their own. You pay the rate for the way your customer pays the invoice. Pay by Bank is the cheapest for large invoices because its 1% fee stops at $10.</p>
+  <FeeTable caption="PayPal fee on an invoice, by how the customer pays" headers={['Invoice amount', 'PayPal Checkout / Venmo', 'Credit or debit card', 'Pay Later', 'Pay by Bank']} rows={invoiceRows} />
+
+  <h2>How much to charge to receive a set amount</h2>
+  <p>To receive an exact amount after fees, charge a little more. These are the smallest amounts that leave you at least the target:</p>
+  <FeeTable caption="Amount to request to keep a target amount" headers={['You want to keep', 'Goods & services', 'PayPal Checkout', 'Invoice paid by bank']} rows={reverseRows} />
+  <p>The formula is: amount to charge = (target + fixed fee) ÷ (1 − rate). For goods and services that’s target ÷ 0.9701. Pay by Bank is different: once 1% reaches $10, you just add $10. The <a href="/paypal-fee-calculator/">PayPal fee calculator</a> does this for any amount.</p>
+
+  <h2>PayPal vs Venmo fees</h2>
+  <p>PayPal and Venmo charge the same 2.99% for personal-account goods and services payments ({usd(gs(100).totalFees)} vs {usd(v100.totalFees)} on $100). The differences are elsewhere:</p>
+  <FeeTable
+    caption="PayPal vs Venmo fees (US)"
+    headers={['', 'PayPal', 'Venmo']}
+    rows={[
+      ['Goods and services (personal account)', '2.99%', '2.99%'],
+      ['Business payments', `3.49% + $0.49 (Checkout): ${usd(co(100).totalFees)} on $100`, `1.9% + $0.10 (business profile): ${usd(vBiz100.totalFees)} on $100`],
+      ['Sending with a credit card', '2.90% + $0.30', '3%'],
+      ['Instant transfer, personal account', '1.75% (min $0.25, max $25)', '1.75% (min $0.25, max $25)'],
+      ['Standard transfer to bank', 'Free', 'Free'],
+    ]}
+  />
+  <p>For details on Venmo, see the <a href="/venmo-fee-calculator/">Venmo fee calculator</a>.</p>
+
+  <h2>Do you get PayPal fees back on a refund?</h2>
+  <p>No. PayPal’s US fee page says the fees you originally paid to receive a payment are not returned when you refund it. If you refund a $100 goods and services payment in full, the buyer gets $100 back and you are {usd(gs(100).totalFees)} down. Factor that into your return policy and prices.</p>
+
+  <h2>How to lower your PayPal fees</h2>
+  <ul>
+    <li><strong>Use goods and services for one-off sales</strong> rather than Checkout: 2.99% with no fixed fee is cheaper at every amount.</li>
+    <li><strong>Ask for Pay by Bank on large invoices.</strong> The fee never goes above $10, which saves {usd(co(2500).totalFees - bank(2500).totalFees)} on a $2,500 invoice compared with Checkout.</li>
+    <li><strong>Use standard transfers</strong> to your bank. They’re free; instant transfers cost 1.50%–1.75%.</li>
+    <li><strong>Fund personal payments from your balance or bank,</strong> not a card, to avoid the 2.90% + $0.30 sending fee.</li>
+    <li><strong>Price the fee in.</strong> Use the table above to charge enough to keep your target amount.</li>
+  </ul>
+  <p>Some sellers ask buyers to send a personal “friends and family” payment to avoid the fee. PayPal treats personal payments and goods and services payments as separate types. Read PayPal’s User Agreement before using a personal payment for a sale.</p>
+
+  <h2>PayPal goods and services payments and taxes</h2>
+  <p>Payment apps report goods and services payments to the IRS on Form 1099-K. The IRS currently states the federal requirement as <strong>more than $20,000 in payments and more than 200 transactions</strong> in a year; both tests must be met (<a href={irsUrl} rel="noopener" target="_blank">IRS: Understanding your Form 1099-K</a>). Our <a href="/guides/ebay-1099-k/">1099-K guide</a> explains what to do if you get one. A 1099-K isn’t a tax bill, and you report taxable income whether or not you get one. PayPal fees on business sales are generally a deductible expense: see <a href="/guides/are-selling-fees-tax-deductible/">are selling fees tax deductible?</a> and ask a tax professional about your situation.</p>
+
+  <h2>How we checked these numbers</h2>
+  <p>Every rate here comes from PayPal’s US merchant fee page (last updated by PayPal on November 4, 2026) and consumer fee page (May 19, 2026). The Venmo comparison uses Venmo’s own fee page. We reread both PayPal pages on December 11, 2026. Every dollar figure is calculated by the same tested code that runs our <a href="/paypal-fee-calculator/">PayPal fee calculator</a>, so this guide and the calculator always agree. Read <a href="/how-we-check-fees/">how we check fees</a>.</p>
+</GuideLayout>

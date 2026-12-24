@@ -1,0 +1,183 @@
+---
+// eBay fees explained: informational hub for "ebay fees" (keyword map: docs/article-keyword-map.md §1).
+// Every rate comes from src/fees/ebay.ts (official eBay pages, docs/fee-sources.md); every dollar figure
+// is computed at build time by the tested calcEbay function.
+import GuideLayout from '../../layouts/GuideLayout.astro';
+import FeeTable from '../../components/FeeTable.astro';
+import FeeChart from '../../components/FeeChart.astro';
+import { calcEbay } from '../../calc/ebay';
+import { calcEtsy } from '../../calc/etsy';
+import { usd } from '../../calc/core';
+import { categories, perOrderFee, internationalFeeRate, storeSubscription, checkedOn, sourceUrl, storeSourceUrl, promotedSourceUrl, type FvfRule } from '../../fees/ebay';
+import { storeBreakEven } from '../../lib/ebay-page';
+import { TITLE_YEAR } from '../../site.config';
+
+const creditsUrl = 'https://www.ebay.com/help/selling/fees-credits-invoices/fee-credits?id=4128';
+const rate = (x: number) => `${+(x * 100).toFixed(2)}%`;
+const money = (x: number) => `$${x.toLocaleString('en-US')}`;
+const pctOf = (fee: number, p: number) => `${((fee / p) * 100).toFixed(1)}%`;
+
+const describe = (r: FvfRule, perOrderWaived = false) => {
+  if (r.kind === 'sliced') {
+    return r.tiers.map((t, i) => (t.upTo === null ? (i === 0 ? rate(t.rate) : `then ${rate(t.rate)} above`) : `${rate(t.rate)} up to ${money(t.upTo)}`)).join(', ');
+  }
+  return r.highAtThreshold
+    ? `${rate(r.below)} under ${money(r.threshold)}; ${rate(r.above)} at ${money(r.threshold)} or more${perOrderWaived ? ' (no per-order fee)' : ''}`
+    : `${rate(r.below)} up to ${money(r.threshold)}; ${rate(r.above)} above`;
+};
+const catRows = categories.map((c) => [c.label, describe(c.nonStore, c.nonStore.kind === 'switch' && !!c.nonStore.waivePerOrderAbove), describe(c.store)]);
+
+const ex = calcEbay({ price: 50, shipping: 8, taxRate: 0.07 });
+const exFvf = ex.lines.find((l) => l.label === 'Final value fee')!.amount;
+const r100 = calcEbay({ price: 100 });
+const pctRows = [5, 10, 25, 50, 100, 250, 500, 1000].map((p) => {
+  const r = calcEbay({ price: p });
+  return [usd(p), usd(r.totalFees), pctOf(r.totalFees, p), usd(r.payout)];
+});
+const taxRows = [0, 0.05, 0.07, 0.1].map((t) => {
+  const r = calcEbay({ price: 100, taxRate: t });
+  return [rate(t), usd(r.buyerTotal), usd(r.totalFees), usd(r.payout)];
+});
+const intl = calcEbay({ price: 100, international: true });
+const promo = calcEbay({ price: 100, promotedRate: 0.05 });
+const beAll = storeBreakEven();
+const be = beAll.find((r) => r.id === 'most')!;
+const beRows = beAll.map((r) => [r.label, `${rate(r.from)} → ${rate(r.to)}`, `${r.points.toFixed(2)} points`, `${money(r.breakEven)} a month`]);
+// Worked profit example: $40 item bought for $12, buyer pays $6 shipping (label costs you $5), 7% tax.
+const prof = calcEbay({ price: 40, shipping: 6, taxRate: 0.07, itemCost: 12, labelCost: 5 });
+const profAd = calcEbay({ price: 40, shipping: 6, taxRate: 0.07, itemCost: 12, labelCost: 5, promotedRate: 0.05 });
+const pctS = (x: number | null) => (x === null ? '—' : `${(x * 100).toFixed(1)}%`);
+const lineOf = (r: ReturnType<typeof calcEbay>, l: string) => r.lines.find((x) => x.label === l)?.amount ?? 0;
+const ref = calcEbay({ price: 100 });
+const refFvf = lineOf(ref, 'Final value fee');
+const refPer = lineOf(ref, 'Per-order fee');
+const most = categories.find((c) => c.id === 'most')!;
+
+const faqs = [
+  { q: 'What percentage does eBay take from a sale?', a: `In most categories eBay takes 13.6% of the total sale (item price, shipping and sales tax) up to $7,500, plus a $0.40 per-order fee ($0.30 on orders of $10 or less). With no shipping or tax that works out to ${pctOf(r100.totalFees, 100)} of a $100 sale. Some categories are lower, such as guitars at 6.7%.` },
+  { q: 'How much does eBay take from a $100 sale?', a: `${usd(r100.totalFees)} with free shipping and no sales tax, so you receive ${usd(r100.payout)}. If the buyer pays 7% sales tax, the fee rises to ${usd(calcEbay({ price: 100, taxRate: 0.07 }).totalFees)}, because eBay charges its fee on the tax too.` },
+  { q: 'Does eBay charge a fee to list an item?', a: 'Most sellers list for free: you get up to 250 zero insertion fee listings a month (more with an eBay Store). After that, eBay charges $0.35 per listing in most categories, whether or not it sells.' },
+  { q: 'Does eBay charge fees on shipping and sales tax?', a: 'Yes. The final value fee is a percentage of the total amount of the sale, which includes the item price, any shipping you charge and the sales tax the buyer pays. Offering free shipping lowers the fee base, but you then pay the label yourself.' },
+  { q: 'Is it cheaper to sell on eBay or Etsy?', a: `On a $50 sale with no shipping or tax, eBay takes ${usd(calcEbay({ price: 50 }).totalFees)} in most categories and Etsy takes ${usd(calcEtsy({ price: 50 }).totalFees)} (listing, transaction and processing fees). Etsy can cost more when a sale comes through its Offsite Ads (12–15%). Compare the same sale across platforms in our <a href="/guides/platform-fee-comparison/">selling fee comparison</a>.` },
+  { q: 'Are eBay fees tax deductible?', a: 'If you sell as a business, IRS guidance treats ordinary and necessary business expenses, such as marketplace fees, as deductible. Read our <a href="/guides/are-selling-fees-tax-deductible/">guide to deducting selling fees</a> and ask a tax professional about your own situation.' },
+];
+---
+<GuideLayout
+  path="/guides/ebay-fees/"
+  title={`eBay Fees ${TITLE_YEAR}: How Much eBay Takes From a Sale`}
+  description="In the US, eBay takes 13.6% of the total sale plus $0.30–$0.40 per order in most categories. See each selling fee, category rates and worked examples."
+  h1="eBay fees explained: how much eBay takes from a sale"
+  crumb="eBay fees"
+  published="2026-12-11"
+  updated={checkedOn}
+  sources={[
+    { label: 'eBay: Selling fees', url: sourceUrl },
+    { label: 'eBay: Store selling fees', url: storeSourceUrl },
+    { label: 'eBay: Promoted Listings', url: promotedSourceUrl },
+    { label: 'eBay: Fee credits', url: creditsUrl },
+  ]}
+  related={['ebay-fee-calculator', 'guides/ebay-fees-by-price', 'guides/platform-fee-comparison', 'guides/ebay-1099-k', 'max-buy-price-calculator']}
+  faqs={faqs}
+>
+  <p class="lead"><strong>eBay fees</strong> for most US sellers are a <strong>13.6% final value fee</strong> on the total sale (item price, shipping and sales tax) plus a <strong>$0.40 per-order fee</strong> ($0.30 if the order is $10 or less). On a $100 sale with free shipping and no tax, eBay takes <strong>{usd(r100.totalFees)}</strong> and you keep {usd(r100.payout)}. Listing is free for your first 250 items each month.</p>
+  <p>Want your exact number? Enter your price, shipping and category in the <a href="/ebay-fee-calculator/">eBay fee calculator</a>. It uses the same rates as this guide.</p>
+  <FeeChart slug="ebay" />
+
+  <div class="box">
+    <p><strong>Key points</strong></p>
+    <ul>
+      <li>The main fee is the <strong>final value fee</strong>, charged only when an item sells.</li>
+      <li>It’s charged on the <strong>total amount the buyer pays</strong>, including shipping and sales tax.</li>
+      <li>Rates vary by category; most items pay 13.6%. An eBay Store lowers the rate in many categories.</li>
+      <li>Optional extras such as Promoted Listings, and penalties such as the Below Standard surcharge, add more.</li>
+      <li>eBay credits the final value fee back on most full refunds made through eBay.</li>
+    </ul>
+  </div>
+
+  <h2>How much does eBay take from a sale?</h2>
+  <p>Take a $50 item with $8 shipping, bought by a buyer who pays 7% sales tax. The buyer pays {usd(ex.buyerTotal)} in total. eBay charges 13.6% of that total ({usd(exFvf)}) plus the $0.40 per-order fee, for <strong>{usd(ex.totalFees)}</strong> in fees. The sales tax is passed on to the state, so you receive {usd(ex.payout)} before your shipping label and item cost.</p>
+  <p>The table shows what eBay takes at common prices (most categories, free shipping, no sales tax, no Store):</p>
+  <FeeTable caption="eBay fees by sale price, most categories" headers={['Sale price', 'eBay fees', 'Fees as % of price', 'You receive']} rows={pctRows} />
+  <p>Cheap items lose a bigger share because the per-order fee is fixed. For every price from $5 to $1,000, see <a href="/guides/ebay-fees-by-price/">eBay fees by price</a>.</p>
+
+  <h2>eBay fees for selling: the full list</h2>
+  <FeeTable
+    caption="eBay seller fees (US)"
+    headers={['Fee', 'How much', 'When it applies']}
+    rows={[
+      ['Insertion fee', 'Free for 250 listings a month, then $0.35 per listing', 'When you list (most categories)'],
+      ['Final value fee', `${rate(most.nonStore.kind === 'sliced' ? most.nonStore.tiers[0].rate : 0)} in most categories (other categories differ, see below)`, 'When the item sells'],
+      ['Per-order fee', `$${perOrderFee.above.toFixed(2)} (orders of $10 or less: $${perOrderFee.atOrBelow.toFixed(2)})`, 'Every order'],
+      ['Promoted Listings (optional)', 'The ad rate you choose (2%–100%) of the total sale', 'If the item sells within 30 days of an ad click'],
+      ['International fee', `${rate(internationalFeeRate)} of the total sale`, 'Buyer outside the US, not shipped with eBay International Shipping'],
+      ['Below Standard surcharge', '+6% on final value fees', 'If your seller level drops to Below Standard'],
+      ['eBay Store (optional)', `From $${storeSubscription.basic.yearlyRenewal}/month (Basic, yearly plan)`, 'Monthly subscription with lower final value fees'],
+    ]}
+  />
+
+  <h2>eBay final value fees by category</h2>
+  <p>Each category has its own rate. “Store” means a Basic, Premium, Anchor or Enterprise Store; a Starter Store pays the no-Store rates. For the formula and the 10% Top Rated Plus discount, see <a href="/guides/ebay-final-value-fee/">how the eBay final value fee is calculated</a>.</p>
+  <FeeTable caption="eBay final value fee rates by category" headers={['Category', 'No Store', 'With a Store']} rows={catRows} />
+  <p>On top of the percentage, every order also pays the per-order fee unless the table says otherwise.</p>
+
+  <h2>Does eBay charge fees on sales tax?</h2>
+  <p>Yes. Because the fee base is the total the buyer pays, higher sales tax means a slightly higher eBay fee, even though the tax itself isn’t yours. You can’t know the buyer’s tax rate in advance, so expect a small range. On a $100 item:</p>
+  <FeeTable caption="eBay fees on a $100 item at different sales tax rates" headers={['Buyer’s sales tax', 'Buyer pays', 'eBay fees', 'You receive']} rows={taxRows} />
+
+  <h2>Extra eBay selling costs to watch</h2>
+  <ul>
+    <li><strong>Promoted Listings:</strong> a 5% ad rate on a $100 sale adds {usd(promo.totalFees - r100.totalFees)}. You pay it only if the buyer clicked your ad within 30 days of buying.</li>
+    <li><strong>International buyers:</strong> the 1.65% international fee adds {usd(intl.totalFees - r100.totalFees)} to a $100 sale. eBay International Shipping avoids it.</li>
+    <li><strong>Seller performance:</strong> falling to Below Standard adds 6% to your final value fees (7% after four months in a row). A very high rate of “item not as described” returns adds 5% (6% later). If both apply, eBay charges only the Below Standard surcharge.</li>
+  </ul>
+
+  <h2>Worked example: eBay fees, profit and margin</h2>
+  <p>Fees are only part of the picture. Say you bought an item for $12 and sell it for $40, the buyer pays $6 shipping and 7% sales tax, and your label costs $5:</p>
+  <FeeTable
+    caption="One $40 eBay sale from fees to profit (most categories)"
+    headers={['', 'No ads', 'With 5% Promoted Listings']}
+    rows={[
+      ['Buyer pays (incl. tax)', usd(prof.buyerTotal), usd(profAd.buyerTotal)],
+      ['Final value fee (13.6%)', usd(lineOf(prof, 'Final value fee')), usd(lineOf(profAd, 'Final value fee'))],
+      ['Per-order fee', usd(lineOf(prof, 'Per-order fee')), usd(lineOf(profAd, 'Per-order fee'))],
+      ['Promoted Listings fee', usd(0), usd(lineOf(profAd, 'Promoted Listings (General) ad fee'))],
+      ['Total eBay fees', usd(prof.totalFees), usd(profAd.totalFees)],
+      ['You receive (sales tax goes to the state)', usd(prof.payout), usd(profAd.payout)],
+      ['Minus item cost and label', '−$17.00', '−$17.00'],
+      ['Profit', usd(prof.profit), usd(profAd.profit)],
+      ['Margin (profit ÷ price + shipping)', pctS(prof.margin), pctS(profAd.margin)],
+      ['Return on item cost', pctS(prof.roi), pctS(profAd.roi)],
+    ]}
+  />
+  <p>A 5% ad rate is charged on the full total, tax included, so it costs more than 5% of your price. Run your own numbers in the <a href="/ebay-fee-calculator/">eBay fee calculator</a>, or work backwards from the profit you want with the <a href="/max-buy-price-calculator/">max buy price calculator</a>.</p>
+
+  <h2>Is an eBay Store worth it for lower fees?</h2>
+  <p>A Basic Store cuts the most-categories rate from {rate(be.from)} to {rate(be.to)}, a saving of {be.points.toFixed(2)} percentage points. At ${storeSubscription.basic.yearlyRenewal} a month (yearly plan), the saving covers the subscription once you sell about <strong>{money(be.breakEven)} a month</strong> in most categories. Below that, you’re usually better off without a Store unless you need more free listings.</p>
+  <FeeTable caption="Monthly sales needed for a Basic Store to pay for itself (yearly plan, items under $2,500)" headers={['Category', 'Rate: no Store → Store', 'Saving', 'Break-even sales']} rows={beRows} />
+  <p>Categories where the Store rate is the same as the no-Store rate (for example books and guitars) never break even on fees alone.</p>
+
+  <h2>Do you get eBay fees back on a refund?</h2>
+  <p>On a full refund made through eBay, eBay credits the final value fee. The per-order fee is also credited when the buyer changed their mind or asked to cancel, but not when the item was not as described, damaged or not received. Partial refunds get a proportional credit. There is no credit if you refund outside eBay. See <a href={creditsUrl} rel="noopener" target="_blank">eBay’s fee credit rules</a>.</p>
+  <FeeTable
+    caption="Full refund on a $100 sale (free shipping, no tax): what eBay gives back"
+    headers={['Reason for the refund', 'Final value fee credited', 'Per-order fee credited', 'Fees you lose']}
+    rows={[
+      ['Buyer changed their mind / asked to cancel', usd(refFvf), usd(refPer), usd(0)],
+      ['Item not as described, damaged or not received', usd(refFvf), usd(0), usd(refPer)],
+      ['Refunded outside eBay', usd(0), usd(0), usd(ref.totalFees)],
+    ]}
+  />
+
+  <h2>How to lower your eBay fees</h2>
+  <ul>
+    <li><strong>Check your category rate.</strong> Guitars (6.7%) and sneakers of $150 or more (8%, no per-order fee) cost much less than the standard 13.6%.</li>
+    <li><strong>Open a Store only when your volume passes the break-even</strong> above.</li>
+    <li><strong>Set a deliberate ad rate.</strong> Promoted Listings is optional; a lower rate means less visibility but a smaller fee.</li>
+    <li><strong>Use eBay International Shipping</strong> for overseas buyers to avoid the 1.65% fee.</li>
+    <li><strong>Protect your seller level</strong> to avoid the 6% Below Standard surcharge.</li>
+    <li><strong>Price for your target profit.</strong> Reverse mode in the <a href="/ebay-fee-calculator/">calculator</a> finds the price that leaves you the profit you want.</li>
+  </ul>
+
+  <h2>How we checked these numbers</h2>
+  <p>Every rate on this page comes from eBay’s own fee pages (linked below) and was last checked on the date at the top. The dollar figures are calculated by the same code that runs our <a href="/ebay-fee-calculator/">eBay fee calculator</a>. That code is tested against eBay’s published worked examples, such as a $400 smartphone with 6% tax ($424 total), which eBay shows as $58.06 in fees. Read <a href="/how-we-check-fees/">how we check fees</a>.</p>
+</GuideLayout>

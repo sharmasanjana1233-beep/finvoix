@@ -1,0 +1,26 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { SITE_NAME } from '../site.config';
+---
+<BaseLayout title="How We Check Seller Fees" description={`How ${SITE_NAME} sources, tests and updates every fee rate: official pages only, dated checks, and at least 20 test cases per calculator.`} path="/how-we-check-fees/" crumbs={[{ name: 'How we check fees', path: '/how-we-check-fees/' }]}>
+  <h1>How we check fees</h1>
+  <p class="muted">Last updated: <time datetime="2026-12-12">December 12, 2026</time></p>
+  <p>Fee calculators are only useful if the numbers are right. Every rate on {SITE_NAME} comes from the platform’s own official fee page, is recorded with its source and date, and is tested before it goes live. Here is exactly how.</p>
+
+  <h2>1. Official sources only</h2>
+  <p>Every rate comes from the platform’s own fee or pricing page. We never use blogs, other calculators or forum posts. For each rule we record the value, the exact official URL and the date we checked it. Each calculator page shows that date and links to the source.</p>
+
+  <h2>2. If we can’t confirm it, we say so</h2>
+  <p>Sometimes an official page can’t be reached, or doesn’t say exactly how a fee works. If so, we either leave that part out and list it on the page under “Not included or not yet confirmed”, or we don’t publish the calculator at all. We don’t fill gaps with guesses.</p>
+
+  <h2>3. The fee base and tiers follow the real rule</h2>
+  <p>Platforms charge fees on different amounts. Some include shipping or sales tax, some don’t. Some rates change at a price threshold. We follow each platform’s published rule, slice tiered rates by tier, and round to cents only at the end. When an input depends on the buyer, such as their state’s sales tax, we show a range.</p>
+
+  <h2>4. Tested before publishing</h2>
+  <p>Each calculator has at least 20 automated test cases: small orders, typical orders, every tier boundary, large sales, free and charged shipping, with and without tax, and reverse mode. We work out the expected numbers by hand from the official rules. Where a platform publishes its own worked example, we use that too. The site isn’t published if any test fails.</p>
+
+  <h2>5. Updates</h2>
+  <p>We recheck rates regularly and whenever a platform announces a change. Each calculator has a changelog. If you spot a difference, please <a href="/contact/">tell us</a>.</p>
+
+  <p><a href="/">See all calculators</a> · <a href="/about/">About us</a> · <a href="/disclaimer/">Disclaimer</a></p>
+</BaseLayout>

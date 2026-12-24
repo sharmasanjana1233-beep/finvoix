@@ -1,0 +1,21 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { AUTHOR, SITE_NAME } from '../site.config';
+---
+<BaseLayout title={`About ${SITE_NAME}`} description={`Who builds ${SITE_NAME}, why, and how we keep seller fee calculators accurate.`} path="/about/" crumbs={[{ name: 'About', path: '/about/' }]}>
+  <h1>About {SITE_NAME}</h1>
+  <p>{SITE_NAME} makes free fee and profit calculators for people who sell online in the US, and for people who get paid through payment apps.</p>
+
+  <h2 id="author">About the author</h2>
+  <p><strong>{AUTHOR.name}</strong> · {AUTHOR.jobTitle}</p>
+  <p>{AUTHOR.bio}</p>
+  <p>If you spot a fee that doesn’t match what a platform charged you, Riley wants to hear about it — <a href="/contact/">send a note</a> with the calculator, your inputs and, if you can, a screenshot of the platform’s fee preview.</p>
+
+  <h2>What we promise</h2>
+  <ul>
+    <li>Every rate comes from the platform’s official fee page. Each calculator shows the date we checked it and links to the source.</li>
+    <li>When we can’t confirm a rule, we say so on the page, or we don’t publish that calculator.</li>
+    <li>We are independent and not affiliated with any platform we cover.</li>
+  </ul>
+  <p>See <a href="/how-we-check-fees/">how we check fees</a>, our <a href="/disclaimer/">disclaimer</a>, or <a href="/contact/">contact us</a> to report a fee that looks wrong.</p>
+</BaseLayout>

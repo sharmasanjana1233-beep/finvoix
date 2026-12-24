@@ -1,0 +1,97 @@
+---
+import CalculatorLayout from '../layouts/CalculatorLayout.astro';
+import CalculatorShell from '../components/CalculatorShell.astro';
+import FeeTable from '../components/FeeTable.astro';
+import { calcSquare, type SquareMethod } from '../calc/square';
+import { usd } from '../calc/core';
+import { calcStripe } from '../calc/stripe';
+import { calcPaypal } from '../calc/paypal';
+import { checkedOn, sourceUrl, feesPageUrl, plans, planLabels } from '../fees/square';
+import { initialHtml } from '../lib/page';
+import { TITLE_YEAR } from '../site.config';
+
+const path = '/square-fee-calculator/';
+const init = initialHtml(() => calcSquare({ amount: 100 }), false);
+const methods: [SquareMethod, string][] = [['inPerson', 'In person (tap, dip, swipe)'], ['online', 'Online or invoice card payment'], ['manual', 'Manually entered / card on file'], ['achInvoice', 'Invoice paid by bank (ACH)']];
+const rows = [10, 25, 50, 100, 500, 1000].map((a) => [usd(a), ...methods.map(([m]) => usd(calcSquare({ amount: a, method: m }).totalFees))]);
+const planRows = methods.slice(0, 3).map(([m, label]) => [label, ...plans.map((p) => usd(calcSquare({ amount: 100, method: m, plan: p }).totalFees))]);
+const faqs = [
+  { q: 'What does Square charge per transaction?', a: 'On the Free plan: 2.6% + 15¢ in person, 3.3% + 30¢ for online and invoice card payments, and 3.5% + 15¢ for manually entered or saved cards. Square’s fee pages don’t currently list an extra rate for international cards; check your Square dashboard for any card you take.' },
+  { q: 'Are Square fees lower on the Plus and Premium plans?', a: 'Yes. In person it’s 2.5% + 15¢ on Plus and 2.4% + 15¢ on Premium, and online and invoice cards are 2.9% + 30¢ on both. The plans cost $49 and $149 a month, which this calculator doesn’t include.' },
+  { q: 'How much does Square charge for an ACH invoice payment?', a: '1% with a $1 minimum. Square’s pricing page shows a $10 cap for Plus and Premium. No cap is printed for the Free plan, so we don’t apply one.' },
+  { q: 'What does Square charge for invoices paid by card?', a: 'Square’s pricing page puts invoice card payments under the online rate: 3.3% + 30¢ on Free, 2.9% + 30¢ on Plus and Premium.' },
+  { q: 'Are Square fees the same for tap, dip and swipe?', a: `Yes. Square lists one in-person rate for tap, dip or swipe on each plan: 2.6% + 15¢ on Free, 2.5% + 15¢ on Plus and 2.4% + 15¢ on Premium. A $100 in-person sale costs ${usd(calcSquare({ amount: 100, method: 'inPerson' }).totalFees)} on Free. Typing the card in by hand costs more (3.5% + 15¢).` },
+  { q: 'Can I pass Square fees on to customers?', a: 'Square lets US sellers add a surcharge to credit card payments (currently an open beta), capped at 3% of the total. It can’t be added to debit cards, ACH, tips or split payments, isn’t allowed in Connecticut, Maine, Massachusetts or Puerto Rico, and has extra rules in some other states. <a href="https://squareup.com/help/us/en/article/8596-set-up-and-manage-card-surcharges" rel="noopener">Square’s surcharge rules</a>' },
+  { q: 'Is Square cheaper than Stripe or PayPal online?', a: `On a $100 online card payment: Square ${usd(calcSquare({ amount: 100, method: 'online' }).totalFees)} on the Free plan (${usd(calcSquare({ amount: 100, method: 'online', plan: 'plus' }).totalFees)} on Plus), Stripe ${usd(calcStripe({ amount: 100 }).totalFees)}, and PayPal Checkout ${usd(calcPaypal({ amount: 100, type: 'checkout' }).totalFees)}. In person, Square’s 2.6% + 15¢ is lower than its online rate.` },
+  { q: 'How much is a Square instant transfer?', a: 'Square’s pricing page says instant transfers are available “for a fee” but doesn’t list it, so this calculator doesn’t include it.' },
+];
+---
+<CalculatorLayout
+  path={path}
+  title={`Square Fee Calculator ${TITLE_YEAR} – US Processing Fees`}
+  description="Work out Square in-person, online, invoice, keyed-in and ACH fees on the Free, Plus or Premium plan. Rates from Square's official US pricing page."
+  h1="Square Fee Calculator"
+  crumb="Square fee calculator"
+  platform="Square"
+  chart="square"
+  rate="In the US, Square’s Free plan charges <strong>2.6% + 15¢</strong> in person and <strong>3.3% + 30¢</strong> online."
+  checkedOn={checkedOn}
+  sources={[{ label: 'Square: Pricing (US)', url: sourceUrl }, { label: 'Square: Understanding our fees (US)', url: feesPageUrl }]}
+  notes={['International cards: not included. Square’s fee pages no longer list an extra rate for cards issued outside the US (checked 7 Dec 2026).', 'Not modelled: monthly plan costs, Afterpay (6% + 30¢), EBT (1.8% + 5¢), the Tap to Pay rate (not listed separately), instant transfer fees, API ACH, Square Pro custom pricing.', 'Free-plan ACH invoices: no cap is printed on the official page, so none is applied.']}
+  faqs={faqs}
+  related={['stripe-fee-calculator', 'paypal-fee-calculator', 'guides/paypal-fees', 'venmo-fee-calculator', 'etsy-fee-calculator']}
+  changelog={[{ date: '2026-12-07', text: 'Re-checked: in-person, online, manual-entry and ACH invoice rates unchanged (detailed table now on Square’s “Understanding our fees” page). Removed the +1.5% international-card option because Square no longer publishes it.' }, { date: '2026-12-01', text: 'Calculator launched. Rates checked against Square’s US pricing page.' }]}
+>
+  <p class="lead" slot="about">In the US, on Square’s Free plan, in-person card payments cost <strong>2.6% + 15¢</strong>, online and invoice card payments cost <strong>3.3% + 30¢</strong>, and keyed-in cards cost 3.5% + 15¢. Plus and Premium plans pay less. Choose your plan and payment type below.</p>
+
+  <CalculatorShell
+    id="square-calc"
+    presets={[
+      { label: '$8 coffee in person', values: { amount: 8, method: 'inPerson', plan: 'free', itemCost: 0, international: false } },
+      { label: '$100 online order', values: { amount: 100, method: 'online', plan: 'free', itemCost: 0, international: false } },
+      { label: '$2,000 invoice by bank', values: { amount: 2000, method: 'achInvoice', plan: 'plus', itemCost: 0, international: false } },
+    ]}
+    title="Calculate your Square fees"
+    priceLabel="Amount to charge"
+    initialHtml={init}
+    fields={[
+      { name: 'amount', label: 'Payment amount', kind: 'money', value: 100, forwardOnly: true },
+      { name: 'method', label: 'How you’re paid', kind: 'select', value: 'inPerson', options: methods.map(([v, label]) => ({ value: v, label })) },
+      { name: 'plan', label: 'Square plan', kind: 'select', value: 'free', options: plans.map((p) => ({ value: p, label: planLabels[p] })) },
+      { name: 'itemCost', label: 'Your cost (optional)', kind: 'money', value: 0 },
+    ]}
+  />
+
+  <Fragment slot="examples">
+    <h3>$100 card payment in person (Free plan)</h3>
+    <p>2.6% × $100 + $0.15 = $2.75. You receive <strong>$97.25</strong>.</p>
+    <h3>$100 invoice paid by card (Free plan)</h3>
+    <p>3.3% × $100 + $0.30 = <strong>$3.60</strong>. On Plus or Premium it’s $3.20.</p>
+    <h3>$2,000 invoice paid by bank</h3>
+    <p>1% = $20 on the Free plan (no cap printed). On Plus and Premium it’s capped at <strong>$10</strong>.</p>
+  </Fragment>
+
+  <Fragment slot="table">
+    <FeeTable caption="Square fees by amount (Free plan, US cards)" headers={['Amount', ...methods.map(([, l]) => l)]} rows={rows} />
+    <FeeTable caption="Fees on $100 by plan" headers={['Payment type', ...plans.map((p) => planLabels[p])]} rows={planRows} />
+  </Fragment>
+
+  <Fragment slot="differs">
+    <ul>
+      <li><strong>Plan costs:</strong> Plus and Premium have monthly fees that can outweigh lower rates at low volume.</li>
+      <li><strong>Card origin:</strong> some card types or cards issued outside the US may cost more; Square’s fee pages don’t currently list a separate rate, so it isn’t included.</li>
+      <li><strong>Instant transfers</strong> cost extra.</li>
+      <li><strong>Refunds and chargebacks</strong> aren’t modelled.</li>
+    </ul>
+  </Fragment>
+</CalculatorLayout>
+
+<script>
+  import { mountCalculator } from '../client/calc-ui';
+  import { calcSquare, type SquareMethod } from '../calc/square';
+  mountCalculator('square-calc', {
+    priceField: 'amount',
+    priceLabel: 'Amount to charge',
+    compute: (v) => calcSquare({ amount: Number(v.amount), method: v.method as SquareMethod, plan: v.plan as 'free' | 'plus' | 'premium', international: Boolean(v.international), itemCost: Number(v.itemCost) }),
+  });
+</script>

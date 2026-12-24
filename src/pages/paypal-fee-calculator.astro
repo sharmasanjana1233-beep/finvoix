@@ -1,0 +1,192 @@
+---
+import CalculatorLayout from '../layouts/CalculatorLayout.astro';
+import CalculatorShell from '../components/CalculatorShell.astro';
+import FeeTable from '../components/FeeTable.astro';
+import { calcPaypal, paypalInstantFee, paypalSendFee } from '../calc/paypal';
+import { usd, pct, solvePrice } from '../calc/core';
+import { paypalExtras, paypalMoveHtml } from '../client/paypal-extras';
+import { checkedOn, sourceUrl, consumerSourceUrl, types } from '../fees/paypal';
+import { initialHtml } from '../lib/page';
+import { TITLE_YEAR } from '../site.config';
+
+const path = '/paypal-fee-calculator/';
+const init = initialHtml(() => calcPaypal({ amount: 100, type: 'goodsServices' }), false, () => paypalExtras({ amount: 100, type: 'goodsServices' }));
+const rateRows = Object.entries(types).map(([k, t]) => [t.label, `${pct(t.rate)}${t.fixed ? ` + $${t.fixed.toFixed(2)}` : ''}${t.cap ? ` (max $${t.cap})` : ''}`, usd(calcPaypal({ amount: 100, type: k }).totalFees)]);
+const amounts = [10, 25, 50, 100, 200, 400, 500, 1000, 2500, 3000, 5000, 10000];
+const fee = (a: number, type: string) => usd(calcPaypal({ amount: a, type }).totalFees);
+const charge = (net: number, type: string, international = false) => usd(solvePrice((p) => calcPaypal({ amount: p, type, international }), net, 'payout')!);
+const chargeRows = [50, 100, 500, 1000, 2500].map((n) => [usd(n), charge(n, 'goodsServices'), charge(n, 'checkout'), charge(n, 'goodsServices', true)]);
+const rows = amounts.map((a) => [usd(a), fee(a, 'goodsServices'), fee(a, 'checkout'), fee(a, 'cards'), usd(calcPaypal({ amount: a, type: 'goodsServices', international: true }).totalFees)]);
+const faqs = [
+  { q: 'How do I avoid the 3% fee on PayPal?', a: 'If you’re sending money to a friend, pay from your PayPal balance or bank account: in the US it’s free, while a card costs 2.90% + $0.30. If you’re a seller, you can’t skip the fee, but goods and services payments (2.99%) cost less than PayPal Checkout (3.49% + $0.49), and an invoice paid by bank costs 1%, up to $10.' },
+  { q: 'How much is the PayPal fee for $1,000?', a: `${fee(1000, 'goodsServices')} for a goods and services payment, ${fee(1000, 'cards')} for a standard card payment or ${fee(1000, 'checkout')} through PayPal Checkout. Sending $1,000 to a friend is free from your balance or bank, or ${usd(paypalSendFee(1000, 'card', false))} with a card.` },
+  { q: 'What is the PayPal fee on $2,500, $3,000 or $5,000?', a: `For goods and services: ${fee(2500, 'goodsServices')} on $2,500, ${fee(3000, 'goodsServices')} on $3,000 and ${fee(5000, 'goodsServices')} on $5,000. Through PayPal Checkout: ${fee(2500, 'checkout')}, ${fee(3000, 'checkout')} and ${fee(5000, 'checkout')}.` },
+  { q: 'What is PayPal’s service fee?', a: 'It’s the fee PayPal takes from the person or business being paid. In the US it’s 2.99% for goods and services and 3.49% + $0.49 for PayPal Checkout. Buyers pay nothing to use PayPal unless a currency conversion is involved.' },
+  { q: 'How much does PayPal charge to transfer $800?', a: `Nothing for a standard transfer to your bank. An instant transfer of $800 costs ${usd(paypalInstantFee(800, 'personal'))} from a personal account or ${usd(paypalInstantFee(800, 'business'))} from a business account.` },
+  { q: 'What is the PayPal fee for receiving money in the US?', a: 'It depends on how you’re paid. PayPal Checkout (including Pay with Venmo) is 3.49% + $0.49. Send/Receive Money for Goods and Services is 2.99%. Standard credit and debit card payments are 2.99% + $0.49. Pay Later is 4.99% + $0.49.' },
+  { q: 'What is the PayPal fee for goods and services?', a: 'PayPal’s US business fee page lists 2.99% for Send/Receive Money for Goods and Services. No fixed fee is shown for this type. Receiving $100 costs $2.99.' },
+  { q: 'Is it free to send money to friends and family on PayPal?', a: 'Sending from your PayPal balance or bank is free. Sending with a card costs the sender 2.90% + $0.30, according to PayPal’s US consumer fee page.' },
+  { q: 'How much does PayPal charge for international payments?', a: 'PayPal adds 1.50% for international commercial transactions. Currency conversion has its own spread (3%–4%), which isn’t included here.' },
+  { q: 'How much is a PayPal instant transfer?', a: 'From a business account, instant transfer is 1.50% with a $0.50 minimum, and no maximum is listed. Personal accounts pay 1.75% (min $0.25, max $25). Standard transfers are free when no currency conversion is involved.' },
+  { q: 'What are PayPal fees on invoices?', a: 'PayPal lists separate invoicing rates, set by how the customer pays the invoice: PayPal Checkout or Pay with Venmo 3.49% + $0.49, credit or debit card 2.99% + $0.49, Pay Later 4.99% + $0.49, and Pay by Bank (ACH) 1% capped at $10. So a $100 invoice paid with PayPal costs $3.98, by card $3.48, and by bank $1.00.' },
+  { q: 'Are PayPal fees different for personal and business accounts?', a: 'PayPal’s US merchant fee page publishes one table of rates for receiving commercial payments, with no separate personal and business columns. What changes the fee is how you’re paid: goods and services (2.99%), PayPal Checkout (3.49% + $0.49), cards, Pay Later or invoices. Personal payments between friends are covered by the consumer fee page instead.' },
+  { q: 'Do I get PayPal fees back when I refund?', a: 'No. PayPal’s fee page says the fees you originally paid to receive a payment are not returned when you refund it.' },
+];
+---
+<CalculatorLayout
+  path={path}
+  title={`PayPal Fee Calculator ${TITLE_YEAR} – Goods & Services (US)`}
+  description="Free US PayPal fee calculator: goods and services (2.99%), Checkout, card, international and instant transfer fees, plus what to charge."
+  h1="PayPal Fee Calculator"
+  crumb="PayPal fee calculator"
+  platform="PayPal"
+  chart="paypal"
+  rate="<p>In the US, PayPal takes <strong>2.99%</strong> of a goods and services payment, so the seller pays <strong>$2.99</strong> on $100. PayPal Checkout costs <strong>3.49% + $0.49</strong> ($3.98 on $100).</p><p>To send money to friends or cash out, use the <a href='#move'>sending and instant transfer calculator</a>.</p>"
+  checkedOn={checkedOn}
+  sources={[{ label: 'PayPal: Merchant fees (US), last updated 4 Nov 2026', url: sourceUrl }, { label: 'PayPal: Consumer fees (US), last updated May 19, 2026', url: consumerSourceUrl }]}
+  notes={[
+    'The international add-on is only applied to types where PayPal lists it (not in-person payments or invoices paid by bank).',
+    'Not modelled: currency conversion spreads, the $300 fee cap on e-check payments, Interchange++, Virtual Terminal, chargebacks and disputes, Store Cash, non-USD fixed fees.',
+  ]}
+  faqs={faqs}
+  related={['guides/paypal-fees', 'venmo-fee-calculator', 'stripe-fee-calculator', 'square-fee-calculator', 'ebay-fee-calculator']}
+  changelog={[{ date: '2026-12-17', text: 'Re-checked against PayPal’s US merchant and consumer fee pages: rates unchanged. Corrected the calculator to add the 1.50% international fee to QR code payments. Added a sending and instant transfer calculator, donation and charity rates, personal instant transfers and what to charge.' }, { date: '2026-12-07', text: 'Re-checked against PayPal’s US merchant fees page (last updated 4 Nov 2026): every rate and fixed fee unchanged.' }, { date: '2026-12-01', text: 'Calculator launched. Rates checked against PayPal’s US merchant fee page (last updated 4 Nov 2026).' }]}
+>
+  <p class="lead" slot="about">In the US, PayPal Checkout costs <strong>3.49% + $0.49</strong> per payment, goods-and-services payments cost <strong>2.99%</strong>, and standard card payments cost 2.99% + $0.49. International payments add 1.50%. Pick a payment type to see your fees.</p>
+
+  <CalculatorShell
+    id="paypal-calc"
+    presets={[
+      { label: '$20 goods & services', values: { amount: 20, type: 'goodsServices', itemCost: 0, international: false, instantTransfer: 'none' } },
+      { label: '$100 checkout', values: { amount: 100, type: 'checkout', itemCost: 0, international: false, instantTransfer: 'none' } },
+      { label: '$500 from a buyer abroad', values: { amount: 500, type: 'checkout', itemCost: 0, international: true, instantTransfer: 'none' } },
+    ]}
+    title="Calculate your PayPal fees"
+    priceLabel="Amount to charge"
+    initialHtml={init}
+    fields={[
+      { name: 'amount', label: 'Payment amount', kind: 'money', value: 100, forwardOnly: true },
+      { name: 'type', label: 'Payment type', kind: 'select', value: 'goodsServices', options: Object.entries(types).map(([k, t]) => ({ value: k, label: t.label })) },
+      { name: 'instantTransfer', label: 'Moving it to your bank', kind: 'select', value: 'none', options: [
+        { value: 'none', label: 'Standard transfer (free)' },
+        { value: 'personal', label: 'Instant, personal account (1.75%)' },
+        { value: 'business', label: 'Instant, business account (1.50%)' },
+      ] },
+      { name: 'itemCost', label: 'Your cost (optional)', kind: 'money', value: 0 },
+      { name: 'international', label: 'Buyer outside the US (+1.50%)', kind: 'check', value: false },
+    ]}
+  />
+
+  <Fragment slot="examples">
+    <h3>$100 through PayPal Checkout</h3>
+    <p>3.49% × $100 + $0.49 = $3.98. You receive <strong>$96.02</strong>.</p>
+    <h3>$100 goods-and-services payment</h3>
+    <p>2.99% × $100 = $2.99. You receive <strong>$97.01</strong>.</p>
+    <h3>$100 Checkout payment from a buyer abroad</h3>
+    <p>$3.98 + 1.50% × $100 = <strong>$5.48</strong> in fees.</p>
+  </Fragment>
+
+  <Fragment slot="table">
+    <FeeTable caption="US PayPal rates by payment type" headers={['Payment type', 'Rate', 'Fee on $100']} rows={rateRows} />
+    <FeeTable caption="PayPal fees by amount" headers={['Amount', 'Goods & services', 'Checkout', 'Cards', 'Goods & services, international']} rows={rows} />
+    <p>Micropayments pricing needs PayPal’s approval. It beats PayPal Checkout on payments under about $26.67.</p>
+  </Fragment>
+
+  <Fragment slot="differs">
+    <ul>
+      <li><strong>Payment type:</strong> how the buyer pays decides the rate.</li>
+      <li><strong>Currency conversion</strong> adds a 3%–4% spread.</li>
+      <li><strong>Refunds:</strong> PayPal keeps the original fees.</li>
+      <li><strong>Disputes and chargebacks</strong> cost $15–$30 each. They aren’t modelled.</li>
+    </ul>
+  </Fragment>
+
+  <Fragment slot="extra">
+    <section aria-labelledby="formula">
+      <h2 id="formula">How to calculate PayPal fees</h2>
+      <p class="box"><strong>Goods and services fee</strong> = amount × 2.99%. <strong>PayPal Checkout fee</strong> = amount × 3.49% + $0.49. <strong>What to charge</strong> for goods and services = the amount you want ÷ 0.9701.</p>
+      <p>To receive an exact amount after fees, charge:</p>
+      <FeeTable caption="What to charge to receive an exact amount" headers={['You want', 'Goods & services', 'Checkout', 'Goods & services, buyer abroad']} rows={chargeRows} />
+      <p>In the calculator, choose “Price for target” to work this out for any amount.</p>
+      <h3>Why other PayPal calculators may show a different fee</h3>
+      <p>Some still use 2.89% + $0.49 for goods and services, which makes the fee on $100 $3.38. PayPal’s <a href={sourceUrl} rel="noopener" target="_blank">US fee page</a>, last updated November 4, 2026, lists <strong>2.99% with no fixed fee</strong>: $2.99.</p>
+    </section>
+
+    <section aria-labelledby="avoid">
+      <h2 id="avoid">How to avoid the 3% PayPal fee</h2>
+      <p>There are two “3%” fees, and they work differently.</p>
+      <p><strong>If you’re sending money to friends or family,</strong> the fee is 2.90% + $0.30 when you pay with a card. Pay from your PayPal balance or bank account instead and it’s free within the US.</p>
+      <p><strong>If you’re selling,</strong> you can’t avoid the fee, but you can lower it:</p>
+      <ul>
+        <li><strong>Ask for a goods and services payment</strong> instead of PayPal Checkout. On $100 you save {usd(calcPaypal({ amount: 100, type: 'checkout' }).totalFees - calcPaypal({ amount: 100, type: 'goodsServices' }).totalFees)}.</li>
+        <li><strong>Send an invoice and have it paid by bank.</strong> It costs 1%, never more than $10.</li>
+        <li><strong>Use a QR code in person.</strong> It costs 2.29% + $0.09.</li>
+        <li><strong>Choose the standard transfer</strong> to your bank. It’s free.</li>
+      </ul>
+      <p><strong>Don’t ask buyers to pay as friends and family.</strong> PayPal’s <a href={consumerSourceUrl} rel="noopener" target="_blank">consumer fee page</a> says those payments are not for buying goods or services.</p>
+    </section>
+
+    <section class="calc" id="move" aria-labelledby="move-title">
+      <h2 id="move-title">PayPal friends and family and instant transfer calculator</h2>
+      <p>See what it costs to send a personal payment or move money out of PayPal.</p>
+      <div class="calc-layout">
+        <form class="calc-inputs" id="move-form" novalidate>
+          <div class="calc-grid">
+            <div class="field">
+              <label for="move-amount">Amount</label>
+              <div class="prefix"><span>$</span><input id="move-amount" name="amount" type="number" inputmode="decimal" min="0" step="0.01" value="1000" /></div>
+            </div>
+            <div class="field full">
+              <label for="move-mode">What are you doing?</label>
+              <select id="move-mode" name="mode">
+                <option value="card" selected>Sending to a friend by card</option>
+                <option value="bank">Sending to a friend from balance or bank</option>
+                <option value="cardAbroad">Sending abroad by card</option>
+                <option value="bankAbroad">Sending abroad from balance or bank</option>
+                <option value="personal">Instant transfer, personal account</option>
+                <option value="business">Instant transfer, business account</option>
+              </select>
+            </div>
+          </div>
+          <noscript><p class="muted">Turn on JavaScript to check your own amount.</p></noscript>
+        </form>
+        <div class="box move-result" id="move-result" aria-live="polite" set:html={paypalMoveHtml(1000, 'card')} />
+      </div>
+      <p class="muted">For US accounts, without currency conversion. Sending abroad adds 5% (at least $0.99, at most $4.99).</p>
+    </section>
+
+    <section aria-labelledby="international">
+      <h2 id="international">PayPal international fees</h2>
+      <p>When a buyer abroad pays you, PayPal adds <strong>1.50%</strong>. A $100 goods and services payment then costs {usd(calcPaypal({ amount: 100, type: 'goodsServices', international: true }).totalFees)} instead of {fee(100, 'goodsServices')}.</p>
+      <p>If PayPal converts the money, it also builds a spread into the exchange rate: 4% when the buyer pays in a different currency from your price, and 3% for other conversions, unless it shows you a different amount. The calculator doesn’t include this.</p>
+      <p>For refunds, invoices and account types, read our <a href="/guides/paypal-fees/">guide to PayPal fees</a>.</p>
+    </section>
+  </Fragment>
+</CalculatorLayout>
+
+<script>
+  import { mountCalculator } from '../client/calc-ui';
+  import { calcPaypal, type PaypalInput } from '../calc/paypal';
+  import { paypalExtras, paypalMoveHtml, type MoveMode } from '../client/paypal-extras';
+  const form = document.getElementById('move-form') as HTMLFormElement | null;
+  const out = document.getElementById('move-result');
+  if (form && out) {
+    const val = (n: string) => (form.elements.namedItem(n) as HTMLInputElement | HTMLSelectElement).value;
+    const run = () => { out.innerHTML = paypalMoveHtml(Number(val('amount')) || 0, val('mode') as MoveMode); };
+    form.addEventListener('input', run);
+    form.addEventListener('submit', (e) => { e.preventDefault(); run(); });
+    // The sticky "You keep" bar belongs to the main calculator, so hide it beside this one.
+    const bar = document.querySelector<HTMLElement>('#paypal-calc .keep-bar');
+    const section = document.getElementById('move');
+    if (bar && section && 'IntersectionObserver' in window) {
+      new IntersectionObserver((es) => { for (const e of es) bar.style.visibility = e.isIntersecting ? 'hidden' : ''; }).observe(section);
+    }
+  }
+  const read = (v: Record<string, number | string | boolean>): PaypalInput => ({ amount: Number(v.amount), type: String(v.type), international: Boolean(v.international), instantTransfer: v.instantTransfer as PaypalInput['instantTransfer'], itemCost: Number(v.itemCost) });
+  mountCalculator('paypal-calc', {
+    priceField: 'amount',
+    priceLabel: 'Amount to charge',
+    compute: (v) => calcPaypal(read(v)),
+    extras: (v) => paypalExtras(read(v)),
+  });
+</script>

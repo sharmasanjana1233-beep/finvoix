@@ -1,0 +1,47 @@
+---
+// Google Tag Manager (container holds the Google Analytics 4 tag), only when GTM_CONTAINER_ID is set.
+// - Consent Mode v2, opt-in for every visitor: analytics storage is DENIED (no GA cookies) unless
+//   the visitor clicked Accept in the cookie banner (ConsentBanner.astro, saved in localStorage
+//   'finvoix-consent'). Ad storage is always denied.
+// - The consent DEFAULT is written only when GTM starts, from the saved choice at that moment.
+//   The container's Google tag fires on GTM's Initialization trigger, before it reads later
+//   'consent update' commands, so the choice must already be the default for page_view to count.
+// - Returning visitors (choice saved): GTM starts on first interaction or 5 s after load.
+//   First-time visitors: GTM starts right after they choose in the banner, or after 30 s if they
+//   ignore it (consent denied: cookieless pings only). Never delays first paint or the calculator.
+import { GA_ENABLED, GTM_CONTAINER_ID } from '../site.config';
+---
+{GA_ENABLED && (
+  <script is:inline define:vars={{ id: GTM_CONTAINER_ID }}>
+    window.dataLayer = window.dataLayer || [];
+    function gtag() { window.dataLayer.push(arguments); }
+    window.gtag = gtag;
+    var readChoice = function () {
+      try { return localStorage.getItem('finvoix-consent'); } catch (e) { return null; }
+    };
+    var started = false;
+    var events = ['scroll', 'pointerdown', 'keydown', 'touchstart'];
+    var loadGtm = function () {
+      if (started) return;
+      started = true;
+      window.__gtmStarted = true;
+      events.forEach(function (e) { window.removeEventListener(e, loadGtm, { passive: true }); });
+      gtag('consent', 'default', {
+        ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied',
+        analytics_storage: readChoice() === 'granted' ? 'granted' : 'denied',
+      });
+      gtag('js', new Date());
+      window.dataLayer.push({ 'gtm.start': new Date().getTime(), event: 'gtm.js' });
+      var s = document.createElement('script');
+      s.async = true;
+      s.src = 'https://www.googletagmanager.com/gtm.js?id=' + encodeURIComponent(id);
+      document.head.appendChild(s);
+    };
+    window.__loadGtm = loadGtm;
+    var saved = readChoice();
+    var hasChoice = saved === 'granted' || saved === 'denied';
+    if (hasChoice) events.forEach(function (e) { window.addEventListener(e, loadGtm, { once: true, passive: true }); });
+    var afterLoad = function () { setTimeout(loadGtm, hasChoice ? 5000 : 30000); };
+    if (document.readyState === 'complete') afterLoad(); else window.addEventListener('load', afterLoad);
+  </script>
+)}

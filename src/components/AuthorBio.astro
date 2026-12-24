@@ -1,0 +1,15 @@
+---
+// Author bio box: name, role and a short factual bio, linking to the full About page section.
+import { AUTHOR } from '../site.config';
+const initials = AUTHOR.name.split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase();
+interface Props { heading?: string }
+const { heading = 'About the author' } = Astro.props;
+---
+<aside class="author-bio" aria-label={heading}>
+  <span class="avatar" aria-hidden="true">{initials}</span>
+  <div>
+    <p><span class="name">{AUTHOR.name}</span> <span class="role">· {AUTHOR.jobTitle}</span></p>
+    <p>{AUTHOR.bio}</p>
+    <p><a href={AUTHOR.bioUrl} rel="author">More about {AUTHOR.name.split(' ')[0]}</a> · <a href="/how-we-check-fees/">How we check fees</a></p>
+  </div>
+</aside>

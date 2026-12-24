@@ -1,0 +1,51 @@
+---
+import GuideLayout from '../../layouts/GuideLayout.astro';
+---
+<GuideLayout
+  path="/guides/are-selling-fees-tax-deductible/"
+  title="Are Selling Fees Tax Deductible? (IRS Guidance)"
+  description="What IRS publications say about deducting marketplace fees, shipping and cost of goods as a business seller, and how hobby and personal sales differ."
+  h1="Are selling fees tax deductible?"
+  crumb="Are selling fees tax deductible?"
+  published="2026-12-01"
+  updated="2026-12-01"
+  sources={[
+    { label: 'IRS Publication 334, Tax Guide for Small Business', url: 'https://www.irs.gov/publications/p334' },
+    { label: 'IRS: Instructions for Schedule C (Form 1040)', url: 'https://www.irs.gov/instructions/i1040sc' },
+    { label: 'IRS Publication 525, Taxable and Nontaxable Income', url: 'https://www.irs.gov/publications/p525' },
+    { label: 'IRS: What to do with Form 1099-K', url: 'https://www.irs.gov/businesses/what-to-do-with-form-1099-k' },
+  ]}
+  related={['guides/ebay-1099-k', 'ebay-fee-calculator', 'etsy-fee-calculator', 'paypal-fee-calculator', 'max-buy-price-calculator']}
+>
+  <p class="box disclaimer"><strong>Not tax advice.</strong> This page summarises IRS publications as of the date shown. Whether you can deduct an expense depends on your situation. Ask a qualified tax professional before you file.</p>
+
+  <p class="lead">If you sell as a <strong>business</strong> in the US, IRS guidance says you can generally deduct expenses that are both ordinary and necessary for the business. Schedule C has lines for commissions and fees, postage and cost of goods sold. The answer is different if you sell as a <strong>hobby</strong> or are clearing out <strong>personal items</strong>.</p>
+
+  <h2>If you sell as a business</h2>
+  <p>IRS Publication 334 says that “to be deductible, a business expense must be both ordinary and necessary.” For online sellers, the Schedule C instructions and Publication 334 include:</p>
+  <ul>
+    <li><strong>Commissions and fees:</strong> Schedule C line 10 asks for “the total commissions and fees for the tax year.” Whether a particular marketplace or payment charge goes on this line is a question for your tax professional. The IRS pages we checked don’t name individual platforms’ fees.</li>
+    <li><strong>Postage:</strong> the Schedule C instructions put office supplies and postage on line 18.</li>
+    <li><strong>Cost of goods sold:</strong> Publication 334 says to use the cost of all merchandise you bought for sale. Freight-in (the cost of getting goods to you) is part of cost of goods sold.</li>
+    <li><strong>Bank fees</strong> are on Publication 334’s list of other expenses you can deduct.</li>
+    <li><strong>Other ordinary and necessary expenses</strong> not deducted elsewhere go in Part V of Schedule C (line 48).</li>
+  </ul>
+  <p>Publication 334 also notes that the amount on a Form 1099-K “may not be the amount you should report as income”. Gross payments can include amounts such as shipping that you then spend. This is why it helps to keep fee statements and to know your <a href="/ebay-fee-calculator/">fees per sale</a>.</p>
+
+  <h2>If your selling is a hobby</h2>
+  <ul>
+    <li>Hobby income still has to be reported. IRS Publication 525 says it goes on Schedule 1 (Form 1040).</li>
+    <li>Publication 334 says you generally can’t use a loss from an activity not engaged in for profit to offset other income.</li>
+    <li><strong>Whether hobby expenses can be deducted under current law is not something we could confirm</strong> from a current IRS page. An older IRS tax tip, now marked as archival, said they could no longer be deducted, and Publication 525 contains wording that points both ways. Ask a tax professional.</li>
+  </ul>
+
+  <h2>If you’re selling personal items</h2>
+  <ul>
+    <li>Publication 525 says a gain on the sale of a personal item is taxable as a capital gain.</li>
+    <li>The IRS also says a loss on the sale of a personal item can’t be deducted.</li>
+    <li>Fees don’t turn a personal-item loss into a deduction. They affect how much you gained or lost on the sale. See our <a href="/guides/ebay-1099-k/">1099-K guide</a> for how the IRS says to handle these sales on a 1099-K.</li>
+  </ul>
+
+  <h2>Business or hobby?</h2>
+  <p>The IRS looks at whether you carry on the activity to make a profit. Publication 334’s section “Activities Not Engaged in for Profit” covers this. If you aren’t sure which applies to you, that’s the first question to ask a tax professional, because it changes everything above.</p>
+</GuideLayout>

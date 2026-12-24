@@ -1,0 +1,47 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { ORG, SITE_NAME, GA_ENABLED, GA_SINCE, GA_RETENTION_MONTHS } from '../site.config';
+// Switches automatically with GTM_CONTAINER_ID. GA facts from Google's help pages (checked 2026-12-09):
+// cookies answer/11397207, EU/CH/UK IP handling answer/12017362, retention answer/7667196, opt-out add-on.
+const effective = GA_ENABLED && GA_SINCE.iso ? GA_SINCE : ORG.policiesEffective;
+---
+<BaseLayout title="Privacy Policy" description={`How ${SITE_NAME} handles your data. Calculator inputs stay in your browser and are not sent to us.`} path="/privacy/" crumbs={[{ name: 'Privacy Policy', path: '/privacy/' }]}>
+  <h1>Privacy Policy</h1>
+  <p class="muted">Effective date: <time datetime={effective.iso}>{effective.text}</time></p>
+  <p>This policy explains what information {SITE_NAME} (finvoix.com), run by {ORG.operator}, collects when you use the site, and how it is used.</p>
+  <h2>Calculator inputs</h2>
+  <p>Calculations run entirely in your browser. The numbers you type into a calculator are not sent to us or stored by us.</p>
+  {GA_ENABLED ? (
+    <>
+      <h2>Analytics (Google Analytics)</h2>
+      <p>We use <strong>Google Analytics 4</strong>, a service from Google loaded through Google Tag Manager, to understand how visitors use {SITE_NAME}: for example how many people visit, which pages and calculators they use, roughly which country they’re in, what device they use and how they found the site. We use this only to improve the site.</p>
+      <ul>
+        <li><strong>What Google receives:</strong> pages visited, device and browser information, approximate location, and how you arrived (for example from a search). <strong>Never the numbers you type into a calculator.</strong></li>
+        <li><strong>Cookies:</strong> Google Analytics sets first-party cookies (<code>_ga</code> and <code>_ga_&lt;ID&gt;</code>). See our <a href="/cookie-policy/">Cookie Policy</a>.</li>
+        <li><strong>Retention:</strong> analytics data is kept for {GA_RETENTION_MONTHS} months, then deleted.</li>
+        <li><strong>Your consent:</strong> Google Analytics cookies are only set if you click “Accept” in our cookie banner. Without consent, Google may still receive limited information without cookies, which it uses to estimate overall visits. Change your choice any time with “Cookie settings” at the bottom of every page.</li>
+        <li><strong>EEA, UK and Switzerland:</strong> Google says it does not log or store IP addresses of EU, Swiss or UK users.</li>
+        <li><strong>No advertising:</strong> we don’t run ads, and Google Analytics advertising features are turned off.</li>
+        <li><strong>Opt out:</strong> block cookies in your browser, or install Google’s <a href="https://tools.google.com/dlpage/gaoptout" rel="noopener" target="_blank">Google Analytics Opt-out Browser Add-on</a>.</li>
+      </ul>
+      <p>Google processes this data under its own terms; see <a href="https://policies.google.com/privacy" rel="noopener" target="_blank">Google’s privacy policy</a>.</p>
+    </>
+  ) : (
+    <>
+      <h2>Cookies</h2>
+      <p>We don’t set cookies of our own. Details are in our <a href="/cookie-policy/">Cookie Policy</a>.</p>
+      <h2>Analytics and advertising</h2>
+      <p>We do not currently use any analytics service, advertising network or social media tracking on {SITE_NAME}. If we add one in future, we will update this policy and our <a href="/cookie-policy/">Cookie Policy</a> before it goes live, name the provider, and ask for consent where the law requires it.</p>
+    </>
+  )}
+  <h2>Hosting</h2>
+  <p>The site is hosted on Cloudflare Pages and delivered through Cloudflare’s network. Like any web host, Cloudflare processes technical information about each request — such as your IP address, browser type and the page requested — to deliver the site and protect it from abuse. {SITE_NAME} does not use this information to identify or track you. See <a href="https://www.cloudflare.com/privacypolicy/" rel="noopener" target="_blank">Cloudflare’s privacy policy</a>.</p>
+  <h2>Emails you send us</h2>
+  <p>If you email us, we use your email address and message only to reply and, for fee reports, to check and correct the calculator. We don’t sell or share them.</p>
+  <h2>Children</h2>
+  <p>{SITE_NAME} is meant for adults and isn’t directed at children under 13.</p>
+  <h2>Changes</h2>
+  <p>If this policy changes, we’ll update it on this page and change the effective date above.</p>
+  <h2>Contact</h2>
+  <p>Questions about privacy: <a href={`mailto:${ORG.email}`}>{ORG.email}</a>. See also our <a href="/terms/">Terms &amp; Conditions</a> and <a href="/disclaimer/">Disclaimer</a>.</p>
+</BaseLayout>
